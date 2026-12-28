@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Snake | Arcade</title>
+  <meta name="description" content="Play Snake in your browser.">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&display=swap">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="snake.css">
+</head>
+<body>
+  <main class="table">
+    <header>
+      <a class="back" href="/">All games</a>
+      <h1>Snake</h1>
+      <p class="scores">Score <b id="score">0</b> <span>Best <b id="best">0</b></span></p>
+    </header>
+    <div class="board">
+      <canvas id="canvas" role="img" aria-label="Snake board"></canvas>
+      <div class="panel" id="panel">
+        <h2 id="title">Ready?</h2>
+        <p id="text">Steer with the arrow keys, or swipe.</p>
+        <button class="play" id="start" type="button">Start</button>
+      </div>
+    </div>
+    <div class="controls">
+      <button id="pause" type="button" disabled>Pause</button>
+      <div class="pad" aria-label="Steering">
+        <button type="button" data-dir="up" aria-label="Up">&#9650;&#xFE0E;</button>
+        <button type="button" data-dir="left" aria-label="Left">&#9664;&#xFE0E;</button>
+        <button type="button" data-dir="down" aria-label="Down">&#9660;&#xFE0E;</button>
+        <button type="button" data-dir="right" aria-label="Right">&#9654;&#xFE0E;</button>
+      </div>
+    </div>
+  </main>
+  <script type="module" src="snake.js"></script>
+</body>
+</html>
