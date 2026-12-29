@@ -44,7 +44,7 @@ export class Vehicle extends Car {
     const s = this.s, S = this.seat_ ||= { ...s.seat, hands: null }, st = this.steer; const H = []; for (let i = 0; i < 2; i++) {
       const g_ = i ? -1 : 1; if (s.bars) { const t = st * s.lock * .8; v.set(g_ * .355, .026, -.095).applyAxisAngle(Y, t).add(w.fromArray(s.wheel[1])); H.push([[v.x, v.y, v.z], [g_ * -.15, -.55, .85], [g_ * -.05, -.9, -.45]]); }
       else { const lim = cl(-st * s.wheel[3] * .55, -.75, .75), a = s.hands[i] + lim; v.set(s.rim * Math.cos(a), s.rim * Math.sin(a), 0).applyQuaternion(this.swq).add(w.fromArray(s.wheel[1])); H.push([[v.x, v.y, v.z], [g_ * -.18, .62, .74], [g_ * -.86, -.15, .30]]); } }
-    S.hands = H; S.side = s.open ? cl(-this.side_ || 0, -.2, .2) : 0; S.lean = (s.seat.lean || 0) * (s.bars && this.inside ? .3 : 1) + (s.bars ? cl(this.sway.z * -.6, -.12, .16) : 0); return { face: 0, q: this.quat, pos: this.pos, seat: S };
+    S.hands = H; S.side = s.open ? cl(-this.side_ || 0, -.2, .2) : 0; S.lean = (s.seat.lean || 0) * (s.bars && this.inside ? .3 : 1) + (s.bars ? cl(this.sway.z * -.6, -.12, .16) : 0); v.set(0, 0, 1).applyQuaternion(this.quat); return { face: Math.atan2(-v.x, -v.z), q: this.quat, pos: this.pos, seat: S };
   }
   eyeAt(e, a) { const s = this.s, k = this.sway; v.fromArray(s.eye); v.x += k.x * .5; v.y += k.y * .5; v.z += k.z * .6; e.copy(v.applyQuaternion(this.quat).add(this.pos)); }
   pivotAt(p) { p.copy(this.pos); p.y += this.s.cam[1]; }

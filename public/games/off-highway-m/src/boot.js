@@ -4,6 +4,7 @@ import { Game } from './game/game.js';
 import { PRESETS, guess } from './engine/quality.js';
 import { SETTINGS, keepSettings } from './ui/settings.js';
 import { Fx } from './game/fx.js';
+import { Flames } from './game/flame.js';
 import { Vehicles } from './game/vehicles.js';
 import { Hero } from './game/hero.js';
 import { People } from './game/people.js';
@@ -18,6 +19,7 @@ import { Work } from './game/work.js';
 import { Tools } from './game/tools.js';
 import { Fish } from './game/fish.js';
 import { Wild } from './game/wild.js';
+import { GetIn } from './game/getin.js';
 import { Foes } from './game/foes.js';
 import { RC } from './game/rc.js';
 import { House } from './game/house.js';
@@ -39,10 +41,10 @@ async function start() {
   const g = window.g = new Game(canvas, q), base = new URL('../assets/', import.meta.url).href; const fit = () => g.stage.resize(innerWidth, innerHeight, devicePixelRatio); addEventListener('resize', fit); fit(); g.camRoll = 0;
   await g.load(base, (f, t) => part(f * .72, t), { only: Q.get('b') ? Q.get('b').split(',') : undefined, noTrees: Q.get('nt') === '1', noCrops: Q.get('nc') === '1' });
   const M = g.world.models; part(.73, 'Filling pockets'); await M.load(base + 'build/items.kit');
-  g.fx = g.add(new Fx(g)); g.parkAt = park(g); part(.76, 'Checking the oil'); const C = g.add(new Vehicles(g)); await C.start(); C.cart.park(-13.6, 12.6, 2.6); C.by.utv2.show(false);
+  g.fx = g.add(new Fx(g)); g.flames = g.add(new Flames(g)); g.parkAt = park(g); part(.76, 'Checking the oil'); const C = g.add(new Vehicles(g)); await C.start(); C.cart.park(-13.6, 12.6, 2.6); C.by.utv2.show(false);
   part(.80, 'Finding a pair of boots'); g.people = await new People(g).start(); g.hero = g.add(new Hero(g)); await g.hero.start((window.save0 = null, 'hero_m'));
   g.bag = new Bag(g); g.things = g.add(new Things(g)); g.act = g.add(new Interact(g)); g.clock = g.add(new Clock(g)); g.fight = g.add(new Fight(g)); g.hud = new Hud(g); g.life = g.add(new Life(g)); g.story = g.add(new Story(g)); g.pan = g.add(new Panels(g)); g.save = g.add(new Save(g)); g.stash = g.add(new Stash(g)); g.work = g.add(new Work(g)); g.tools = g.add(new Tools(g)); g.fish = g.add(new Fish(g));
-  part(.85, 'Counting cattle'); g.wild = g.add(new Wild(g)); await g.wild.start(f => part(.85 + f * .08)); part(.93, 'Waking the neighbors'); g.foes = g.add(new Foes(g)); await g.foes.start_(); g.rc = g.add(new RC(g)); g.house = g.add(new House(g)); g.odd = g.add(new Odd(g)); g.sound = g.add(new Sound(g)); part(.96, 'Tuning the radio'); g.sound.load(base);
+  part(.85, 'Counting cattle'); g.wild = g.add(new Wild(g)); await g.wild.start(f => part(.85 + f * .08)); part(.93, 'Waking the neighbors'); g.getin = g.add(new GetIn(g)); g.foes = g.add(new Foes(g)); await g.foes.start_(); g.rc = g.add(new RC(g)); g.house = g.add(new House(g)); g.odd = g.add(new Odd(g)); g.sound = g.add(new Sound(g)); part(.96, 'Tuning the radio'); g.sound.load(base);
   // a little physics first, so that rays have something to hit
   g.spots.length = 0; g.phys.near([[0, 0, 30, 30], [-60, -1230, 40, 10], [-264, -487, 40, 10], [57, 0, 30, 4]], 9); g.phys.w.step(); g.stash.start(); g.work.start(); g.tools.start(); g.fish.start?.(); g.rc.start?.(); g.house.start?.(); g.odd.start?.();
   g.add(g.hud); g.add({ late: (dt) => view(g, dt) }); g.apply = () => { g.set.fov = SETTINGS.fov; g.set.bob = SETTINGS.bob; g.set.mode = SETTINGS.mode; g.input.sens = SETTINGS.sens; g.input.invert = !!SETTINGS.invert; g.sound.volume?.(SETTINGS.vol); }; g.apply();

@@ -7,7 +7,7 @@ export const grp = (m, f = GR.ALL) => ((m & 0xffff) << 16 | (f & 0xffff)) >>> 0;
 export const SOLID = GR.ground | GR.wall | GR.thin | GR.tree | GR.car | GR.door | GR.loose;      // what a person bumps into
 export const SHOT = GR.ground | GR.wall | GR.tree | GR.car | GR.door | GR.loose;                 // what stops a bullet; fences let it through
 const T = 24;                                                                                    // size of a piece of ground
-const V = (x, y, z) => ({ x, y, z }), v3 = new THREE.Vector3(), q4 = new THREE.Quaternion(), s3 = new THREE.Vector3(), IDX = (() => { const a = new Uint32Array(T * T * 6); let n = 0; for (let j = 0; j < T; j++) for (let i = 0; i < T; i++) { const k = j * (T + 1) + i; a.set([k, k + T + 1, k + 1, k + 1, k + T + 1, k + T + 2], n); n += 6; } return a; })();
+const V = (x, y, z) => ({ x, y, z }), v3 = new THREE.Vector3(), q4 = new THREE.Quaternion(), s3 = new THREE.Vector3(), v4 = new THREE.Vector3(), LAND = { kind: 'ground' }, IDX = (() => { const a = new Uint32Array(T * T * 6); let n = 0; for (let j = 0; j < T; j++) for (let i = 0; i < T; i++) { const k = j * (T + 1) + i; a.set([k, k + T + 1, k + 1, k + 1, k + T + 1, k + T + 2], n); n += 6; } return a; })();
 
 export class Physics {
   static async start(land) { await R.init(); return new Physics(land); }
@@ -53,6 +53,14 @@ export class Physics {
     const e = this.hit; e.t = h.timeOfImpact; e.p.set(o.x + d.x * e.t, o.y + d.y * e.t, o.z + d.z * e.t); e.n.set(h.normal.x, h.normal.y, h.normal.z); e.col = h.collider; e.info = this.info.get(h.collider.handle) || null; return e;
   }
   sweepBall(o, d, max, r, mask = SOLID, body = null) { const h = this.w.castShape(o, { x: 0, y: 0, z: 0, w: 1 }, d, new R.Ball(r), 0, max, true, undefined, grp(GR.ALL, mask), undefined, body || undefined); return h ? h.time_of_impact ?? h.timeOfImpact ?? h.toi : max; }
+  // the land and the trunks along a long line, worked out without colliders, since those are only made close to things that move
+  along(o, d, max) {
+    const L = this.land, G_ = this.far_ ||= { t: 0, n: new THREE.Vector3(0, 1, 0), info: null }, H = Math.hypot(d.x, d.z) || 1e-6; let best = max, hit = null, pt = 0, ph = o.y - L.y(o.x, o.z); if (ph > -.2) for (let t = Math.min(1, max); ; t = Math.min(max, t + Math.min(3, .8 + t * .02))) { const h = o.y + d.y * t - L.y(o.x + d.x * t, o.z + d.z * t); if (h < 0) { best = pt + (t - pt) * Math.max(0, ph) / Math.max(1e-6, Math.max(0, ph) - h); hit = LAND; break; } if (t >= max) break; pt = t; ph = h; }
+    if (this.trees) for (let c = 0; c < best * H + 9; c += 13) { const cx = o.x + d.x / H * c, cz = o.z + d.z / H * c; for (const t of this.trees.around(cx, cz, 9.4, this.buf2 ||= [])) { if (t.r < .05 || t.down) continue; const x = t.x - o.x, z = t.z - o.z, a = (x * d.x + z * d.z) / (H * H); if (a < 0 || a > best) continue; const r = t.r * .92, e = (x - d.x * a) ** 2 + (z - d.z * a) ** 2; if (e > r * r) continue; const s = a - Math.sqrt(r * r - e) / H, y = o.y + d.y * s; if (s < .02 || s >= best || y > t.y + Math.min(6, t.sh.h * t.s * .8) || y < t.y - .5) continue; best = s; hit = { kind: 'tree', tree: t }; G_.n.set(-(x - d.x * s), 0, -(z - d.z * s)).normalize(); } }
+    if (!hit) return null; if (hit === LAND) G_.n.set(L.y(o.x + d.x * best - .5, o.z + d.z * best) - L.y(o.x + d.x * best + .5, o.z + d.z * best), 1, L.y(o.x + d.x * best, o.z + d.z * best - .5) - L.y(o.x + d.x * best, o.z + d.z * best + .5)).normalize(); G_.t = best; G_.info = hit; return G_;
+  }
+  // can one point see another, trees and hills included
+  sees(a, b) { const d = v4.subVectors(b, a), D = d.length(); if (D < .5) return true; d.multiplyScalar(1 / D); const h = this.ray(a, d, D - .3, GR.wall | GR.door | GR.car); if (h) return false; return !this.along(a, d, D - .4); }
   // height of whatever is underfoot, floors included
   floor(x, y, z, up = .6, down = 40, body = null) { const h = this.ray({ x, y: y + up, z }, { x: 0, y: -1, z: 0 }, up + down, GR.ground | GR.wall | GR.door, null, body); return h ? h.p.y : this.land.y(x, z); }
   step() { this.w.step(); }

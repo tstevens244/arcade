@@ -18,11 +18,11 @@ export class Fx {
     this.g = g; this.p = []; this.flashes = []; const geo = this.geo = new THREE.InstancedBufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); geo.setIndex([0, 1, 2, 0, 2, 3]);
     for (const [n, s] of [['iP', 4], ['iC', 4], ['iS', 4], ['iV', 3]]) { const a = this[n] = new THREE.InstancedBufferAttribute(new Float32Array(N * s), s); a.setUsage(THREE.DynamicDrawUsage); geo.setAttribute(n, a); } geo.instanceCount = 0;
     const m = new THREE.ShaderMaterial({ ...BLEND, side: THREE.DoubleSide, uniforms: { ...LATE }, vertexShader: /* glsl */`
-attribute vec4 iP, iC, iS; attribute vec3 iV; varying vec2 vQ; varying vec4 vC; varying vec3 vRel; flat varying vec2 vK; varying float vZ; varying vec3 vLit, vSun; ${GLSL_GLOBALS} ${LIT}
+attribute vec4 iP, iC, iS; attribute vec3 iV; uniform float uIn; varying vec2 vQ; varying vec4 vC; varying vec3 vRel; flat varying vec2 vK; varying float vZ; varying vec3 vLit, vSun; ${GLSL_GLOBALS} ${LIT}
 void main(){ vec3 c=iP.xyz; float s=iP.w; vec3 X=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]),Y=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]); float r=iS.x,co=cos(r),si=sin(r); vec2 q=position.xy; vQ=q; vec3 w;
  if(iS.y>.5&&iS.y<1.5||iS.y>7.5||iS.y>3.5&&iS.y<4.5){ vec3 d=iV; float l=length(d); d=l>1e-3?d/l:vec3(0.,1.,0.); vec3 e=normalize(cross(d,cameraPosition-c)); w=c+e*q.x*s+d*q.y*(s+l*(iS.y>7.5?1.:.012)); }
  else { q=vec2(co*q.x-si*q.y,si*q.x+co*q.y); if(iS.y>1.5&&iS.y<5.5){ float f=cos(r*1.7+iC.w*9.); q.x*=.25+.75*abs(f); } w=c+(X*q.x+Y*q.y)*s; }
- vK=iS.yz; vC=iC; vRel=w-cameraPosition; vec4 mv=viewMatrix*vec4(w,1.); vZ=-mv.z; gl_Position=projectionMatrix*mv; float wd=woodAt(c); vLit=uAmbAvg*mix(.30,.12,wd)+lampSum(c)*.28; vSun=uSunCol*cloudAt(c)*(1.-.85*wd); }`, fragmentShader: /* glsl */`
+ vK=iS.yz; vC=iC; vRel=w-cameraPosition; vec4 mv=viewMatrix*vec4(w,1.); vZ=-mv.z; gl_Position=projectionMatrix*mv; float wd=woodAt(c),in_=uIn*(1.-smoothstep(9.,16.,length(vRel))); vLit=uAmbAvg*mix(.30,.12,wd)*(1.-.88*in_)+lampSum(c)*.28; vSun=uSunCol*cloudAt(c)*(1.-.85*wd)*(1.-.96*in_); }`, fragmentShader: /* glsl */`
 varying vec2 vQ; varying vec4 vC; varying vec3 vRel; flat varying vec2 vK; varying float vZ; varying vec3 vLit, vSun; ${GLSL_GLOBALS} ${GLSL_AIR} ${GLSL_LATE}
 void main(){ float sz=sceneZ(gl_FragCoord.xy*uResL.xy), k=vK.x, a=vK.y, r=length(vQ); vec3 c; float add=0.;
  if(k<.5){ vec2 q=vQ*1.4+vC.w*37.; float n=vnoise(q*1.1)*.55+vnoise(q*2.6+9.)*.30+vnoise(q*6.1+3.)*.15; a*=smoothstep(1.,.12,r+(n-.42)*.95)*clamp((sz-vZ)*1.6+.02,0.,1.)*clamp((vZ-.25)*1.5,0.,1.); if(a<.003) discard; float w=.55+.45*dot(normalize(vec3(vQ,.8)),normalize(mat3(viewMatrix)*uSunDir)); c=vC.rgb*(vLit*(.8+.4*n)+vSun*(.10+.22*w)*(.7+.6*n)); }
@@ -36,7 +36,7 @@ void main(){ float sz=sceneZ(gl_FragCoord.xy*uResL.xy), k=vK.x, a=vK.y, r=length
   else if(k<7.5){ a*=pow(max(0.,1.-r),2.4)*clamp((sz-vZ)*1.2+.1,0.,1.); c=vC.rgb; add=1.; }
   else { a*=smoothstep(1.,.2,abs(vQ.x))*smoothstep(-1.,-.2,vQ.y)*.8; c=vC.rgb; add=1.; } }
  vec3 tr,ad; airBetween(vRel,tr,ad); gl_FragColor=vec4((c*tr+(add>.5?vec3(0.):ad))*a,add>.5?0.:a); }` });
-    for (const k in G) m.uniforms[k] = G[k]; const M = this.mesh = new THREE.Mesh(geo, m); M.frustumCulled = false; M.renderOrder = 8; g.stage.late.add(M); this.tracks();
+    m.uniforms.uIn = this.uIn = { value: 0 }; for (const k in G) m.uniforms[k] = G[k]; const M = this.mesh = new THREE.Mesh(geo, m); M.frustumCulled = false; M.renderOrder = 8; g.stage.late.add(M); this.tracks();
   }
   // o: v velocity, s size, g growth per second, a strength, life, c colour, d drag, up lift, k kind, w spin, f gravity
   add(k, x, y, z, o) { if (this.p.length >= N) this.p.splice(0, 40); const q = { k, x, y, z, vx: o.v ? o.v[0] : 0, vy: o.v ? o.v[1] : 0, vz: o.v ? o.v[2] : 0, s: o.s ?? .1, g: o.g ?? 0, a: o.a ?? 1, t: 0, life: o.life ?? 1, r: o.c ? o.c[0] : .5, gg: o.c ? o.c[1] : .5, b: o.c ? o.c[2] : .5, d: o.d ?? 1, f: o.f ?? (k === PUFF || k >= FLASH ? 0 : 9.8), up: o.up ?? 0, rot: o.rot ?? rnd(6.28), w: o.w ?? rnd(-1, 1) * (k === PUFF ? .4 : 8), seed: Math.random(), fade: o.fade ?? .15, floor: null, wind: o.wind ?? (k === PUFF ? 1 : .3) }; this.p.push(q); return q; }
@@ -83,7 +83,7 @@ void main(){ if(vF<=0.) discard; float sz=sceneZ(gl_FragCoord.xy*uResL.xy); if(a
   // yaw 0 looks north
   print(x, z, yaw, kind, s, a, y) { const L = this.g.world.land, h = y ?? L.y(x, z), e = .3, f = new V(-Math.sin(yaw), 0, -Math.cos(yaw)), r = new V(-f.z, 0, f.x), up = new V((L.y(x - e, z) - L.y(x + e, z)) / (2 * e), 1, (L.y(x, z - e) - L.y(x, z + e)) / (2 * e)).normalize(); const at = (a_, b) => { const q = new V(x, h, z).addScaledVector(r, a_ * s * .42).addScaledVector(f, b * s); q.y = (y ?? L.y(q.x, q.z)) + .012; return q; }, w = kind + Math.min(.98, a); this._quad(at(-1, -1), at(1, -1), at(1, 1), at(-1, 1), [-1, -1, 0, w], [1, -1, 0, w], [1, 1, 0, w], [-1, 1, 0, w]); }
   frame(dt) {
-    if (this.g.paused) dt = 0; const L = this.g.world.land, W = G.uWind.value, ws = W.z * 3.4, P = this.p; let n = 0;
+    if (this.g.paused) dt = 0; const in_ = this.uIn.value = this.g.stage.indoor || 0, L = this.g.world.land, W = G.uWind.value, ws = W.z * 3.4 * (1 - .88 * in_), P = this.p; let n = 0;
     for (let i = 0; i < P.length; i++) { const q = P[i]; q.t += dt; if (q.t >= q.life) continue; const e = Math.exp(-q.d * dt); q.vx = (q.vx - W.x * ws * q.wind) * e + W.x * ws * q.wind; q.vz = (q.vz - W.y * ws * q.wind) * e + W.y * ws * q.wind; q.vy = q.vy * e + (q.up * 2 - q.f) * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; q.s += q.g * dt; q.rot += q.w * dt;
       if (q.f > 0) { if (q.floor === null) q.floor = this.g.phys.floor(q.x, q.y, q.z, .1, 12); if (q.y < q.floor + .01 && q.vy < 0) { q.y = q.floor + .01; if (q.k === DROP) continue; q.vx *= .3; q.vz *= .3; q.vy *= -.25; q.w *= .2; if (q.k === LEAF || q.k === FEATHER) q.vx = q.vz = q.vy = 0; } } P[n++] = q; } P.length = n;
     const c = this.g.stage.cam.position; for (const q of P) q.o = (q.x - c.x) ** 2 + (q.y - c.y) ** 2 + (q.z - c.z) ** 2; P.sort((a, b) => b.o - a.o); const A = this.iP.array, B = this.iC.array, C = this.iS.array, E = this.iV.array;
