@@ -140,7 +140,7 @@ function normals(land) {
 }
 // for every 2 m of land near a road or lane: how far from the middle, and how far along
 function roadField(land) {
-  const n = 1024, a = new Float32Array(n * n * 4); for (let i = 0; i < n * n; i++) { a[i * 4] = 40; a[i * 4 + 2] = 20; }
+  const n = 1024, a = new Float32Array(n * n * 4); for (let i = 0; i < n * n; i++) a[i * 4] = a[i * 4 + 2] = 3e4;   // so far off that blending from -24 to it never lingers near 0, which would paint a second thin road
   const mark = (pts, half, fn) => {
     let run = 0; const best = new Map();
     for (let i = 1; i < pts.length; i++) {
@@ -152,7 +152,7 @@ function roadField(land) {
       } run += L;
     }
   };
-  for (const l of land.lanes) { const pts = smoothLine(l.pts, 2); mark(pts, 8, (i, s) => { if (Math.abs(s) < Math.abs(a[i + 2])) { a[i + 2] = s; a[i + 3] = l.w < 1.1 ? 0 : l.kind === 'gravel' ? 2 : 1; } }); }
+  for (const l of land.lanes) { const pts = smoothLine(l.pts, 2); mark(pts, 4.6, (i, s) => { if (Math.abs(s) < Math.abs(a[i + 2])) { a[i + 2] = s; a[i + 3] = l.w < 1.1 ? 0 : l.kind === 'gravel' ? 2 : 1; } }); }
   mark(land.road.map(p => [p.x, p.z]), 24, (i, s, r) => { a[i] = s; a[i + 1] = r; });
   const hf = new Uint16Array(a.length); for (let i = 0; i < a.length; i++) hf[i] = THREE.DataUtils.toHalfFloat(a[i]);
   const t = new THREE.DataTexture(hf, n, n, THREE.RGBAFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t;

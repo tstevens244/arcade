@@ -115,7 +115,7 @@ export class Stash {
     // the old flatbed with one tape in it
     this.flat = this.prop('flatbed', -196, -467.5, 100, { solid: 'box', far: 700 }); A.add({ p: () => v.set(0, 1.35, .4).applyMatrix4(this.flat.matrixWorld).clone(), r: 1.1, reach: 3.6, through: 1, text: 'Try the radio in the old truck', on: () => { g.tell('tune', 'flatbed', this.flat.position); g.hud.feed('The engine is gone. The tape deck is not.'); g.tell('odd', 'flatbed'); } });
     // Gary, who minds the corn
-    this.bonfire(-93, -1211); this.gary = this.prop('scarecrow', 92, 46, 200, { far: 500 }); A.add({ p: () => v.set(0, 1.45, 0).applyMatrix4(this.gary.matrixWorld).clone(), r: .6, reach: 3, text: 'Read the paper pinned to him', on: () => g.pan.note('scare') });
+    this.bonfire(-93, -1211); this.gary = this.prop('scarecrow', 92, 46, 200, { far: 500 }); A.add({ p: () => v.set(0, 1.45, 0).applyMatrix4(this.gary.matrixWorld).clone(), r: .6, reach: 3, text: 'Read the paper pinned to him', when: () => !(g.odd?.gary.n > 8), on: () => g.pan.note('scare') });
     this.burn && 0;
   }
   // nearest fence post to a point
