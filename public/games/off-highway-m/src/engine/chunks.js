@@ -81,7 +81,7 @@ mat3 tangentFrame(vec3 p,vec3 n,vec2 uv){
   float k=det==0.?0.:inversesqrt(det); return mat3(T*k,B*k,n);
 }
 // how much sky light reaches a point, indoors and out. rgb adds light bounced from lamps
-float inRoom=0.;
+float inRoom=0.; vec3 inTint=vec3(1.3,1.,.70);
 vec4 skyShare(vec3 wp,vec3 n){
   #ifdef INDOOR
   float s=.05; inRoom=1.;
@@ -99,13 +99,13 @@ vec4 skyShare(vec3 wp,vec3 n){
     vec3 u=(q+m*.22-uVolB.xyz)*uVolC.xyz;
     if(all(greaterThan(u,vec3(0.)))&&all(lessThan(u,vec3(1.)))){
       vec4 h=texture(uVol,u); float base=h.x*h.x; vec3 dv=(h.yzw*2.-1.)*1.5;
-      float v=base*max(1.+dot(dv,m),.12);
+      float v=max(base*max(1.+dot(dv,m),.12),.0022);
       #ifdef INDOOR
       float in_=1.;
       #else
-      float in_=smoothstep(.35,.75,texture(uVolM,(q+m*.16-uVolB.xyz)*uVolC.xyz).r);
+      float in_=smoothstep(.35,.75,texture(uVolM,(q+m*.32-uVolB.xyz)*uVolC.xyz).r);
       #endif
-      s=mix(s,v*uVolD.x,in_); add=uVolD.yzw*in_*(.55+.45*h.x); inRoom=in_;
+      v*=1.+1.1*exp(-v*16.); s=mix(s,v*uVolD.x,in_); inTint=mix(vec3(1.42,1.,.60),vec3(1.06,1.,.90),smoothstep(.0,.30,v)); add=uVolD.yzw*in_*(.55+.45*h.x); inRoom=in_;
     }
   }
   #endif
@@ -122,6 +122,7 @@ void weatherSurface(inout vec3 col,inout float rough,vec3 wn,vec3 wp){
 C.fog_fragment = /* glsl */`
 #ifdef USE_FOG
 { vec3 aT,aA; airBetween(vRel,aT,aA);
+  aA*=1.-clamp((uVolD.x-1.)/1.4,0.,1.)*inRoom;
   #ifdef FOG_FADE
   gl_FragColor.rgb*=aT;
   #else
@@ -176,9 +177,9 @@ C.lights_fragment_maps += /* glsl */`
   #ifdef NRA_MAP
   mo = matAO;
   #endif
-  irradiance = mix( irradiance, uAmbAvg * vec3( 1.06, 1., .90 ), inRoom ) * sh.w * mo + sh.rgb * PI * mo;
+  irradiance = mix( irradiance, uAmbAvg * inTint, inRoom ) * sh.w * mo + sh.rgb * PI * mo;
   #if defined( RE_IndirectSpecular )
-  float so = sh.w * mix( 1., mo, .7 ); radiance = mix( radiance, uAmbAvg * .3183, inRoom * .7 ) * so + sh.rgb * .6; clearcoatRadiance = mix( clearcoatRadiance, uAmbAvg * .3183, inRoom * .7 ) * so + sh.rgb * .6;
+  float so = sh.w * mix( 1., mo, .7 ); radiance = mix( radiance, uAmbAvg * inTint * .3183, inRoom * .8 ) * so + sh.rgb * .6; clearcoatRadiance = mix( clearcoatRadiance, uAmbAvg * .3183, inRoom * .7 ) * so + sh.rgb * .6;
   #endif
 }
 #endif`;

@@ -60,7 +60,7 @@ precision highp float; varying vec2 vUv; uniform sampler2D tA,tB; uniform vec2 u
 void main(){ vec3 c=vec3(0.); for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ float w=(x==0?2.:1.)*(y==0?2.:1.)/16.; c+=texture2D(tA,vUv+vec2(x,y)*uPx).rgb*w; } gl_FragColor=vec4(mix(texture2D(tB,vUv).rgb,c,uMix),1.); }`;
 const METER = /* glsl */`
 precision highp float; varying vec2 vUv; uniform sampler2D tA,tOld; uniform float uK,uLo,uHi,uBias;
-void main(){ float s=0.,w=0.; for(int y=0;y<8;y++)for(int x=0;x<12;x++){ vec2 u=(vec2(x,y)+.5)/vec2(12.,8.); vec3 c=texture2D(tA,u).rgb; float l=dot(c,vec3(.2126,.7152,.0722)); float k=exp(-dot(u-vec2(.5,.45),u-vec2(.5,.45))*5.); s+=log2(max(l,1e-5))*k; w+=k; }
+void main(){ float s=0.,w=0.; for(int y=0;y<8;y++)for(int x=0;x<12;x++){ vec2 u=(vec2(x,y)+.5)/vec2(12.,8.); vec3 c=texture2D(tA,u).rgb; float l=dot(c,vec3(.2126,.7152,.0722)); float k=exp(-dot(u-vec2(.5,.42),u-vec2(.5,.42))*4.)*mix(1.5,.35,smoothstep(.42,.72,u.y)); /* the ground counts for more than the sky */ s+=log2(max(l,1e-5))*k; w+=k; }
   float ev=clamp(s/w,uLo,uHi); float o=texture2D(tOld,vec2(.5)).r; if(isnan(o)||uK>=1.) o=ev; float k=ev>o?uK:uK*.55; gl_FragColor=vec4(mix(o,ev,min(k,1.)),0.,0.,1.); }`;
 const COPY = /* glsl */`
 precision highp float; varying vec2 vUv; uniform sampler2D tC,tAO; uniform highp sampler2D tDepth; uniform vec2 uNF,uHalf; uniform float uAO;

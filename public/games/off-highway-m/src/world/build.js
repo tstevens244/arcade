@@ -14,7 +14,7 @@ export async function stack(r, urls, size, srgb, aniso, onPart = () => {}) {
 }
 export const GLOW = { value: new Float32Array(24) };
 function kitMaterial(tc, tn, metal, o) {
-  const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 1, side: o.two ? THREE.DoubleSide : THREE.FrontSide }); m.defines = { STANDARD: '' }; for (const d of o.def || []) m.defines[d] = 1; m.defines.NO_SHADE = 1; m.envMapIntensity = 1; const glow = o.glow || GLOW;
+  const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 1, side: o.two ? THREE.DoubleSide : THREE.FrontSide }); m.defines = { STANDARD: '' }; for (const d of o.def || []) m.defines[d] = 1; m.defines.NO_SHADE = 1; m.envMapIntensity = 1; m.shadowSide = THREE.DoubleSide; const glow = o.glow || GLOW;
   return patch(m, 'kit' + JSON.stringify([o.def, o.prop, o.two, metal.length]), s => {
     s.uniforms.kC = { value: tc }; s.uniforms.kN = { value: tn }; s.uniforms.kMet = { value: metal }; s.uniforms.uGlow = glow; s.uniforms.uDirt = o.dirt || { value: 0 };
     swapIn(s, 'vertexShader', [['#include <common>', '#include <common>\nattribute vec4 aX; attribute float aGlow; varying vec3 vTint; varying vec2 vKuv; flat varying float vLay; varying float vGlow; uniform float uGlow[ 24 ];'],
@@ -43,18 +43,19 @@ void main(){
   vec2 uv=gl_FragCoord.xy*uResL.xy; float sz=sceneZ(uv); if(vZ>sz+.004+vZ*.0006) discard;
   vec3 v=normalize(vRel), n=normalize(vN); if(dot(n,v)>0.) n=-n; float c=max(-dot(n,v),0.);
   vec2 wv=vec2(vnoise(vQ*3.1+7.),vnoise(vQ*3.1+31.))-.5; vec3 nn=normalize(n+vec3(wv.x,wv.y,wv.x)*.012); vec3 r=reflect(v,nn); vec3 sky=skyLow(normalize(vec3(r.x,abs(r.y)*.9+.02,r.z)));
-  float land=smoothstep(.10,.0,r.y+(vnoise(vec2(atan(r.x,r.z)*9.,1.))-.5)*.08); sky=mix(sky,sky*vec3(.16,.14,.10),land*.9);
+  float in_=clamp((uVolD.x-1.)/1.6,0.,1.); float land=smoothstep(.10,.0,r.y+(vnoise(vec2(atan(r.x,r.z)*9.,1.))-.5)*.08); sky=mix(sky,sky*vec3(.16,.14,.10),land*.9);
   float f=.045+.955*pow(1.-c,5.); float dirt=(.25+.75*vnoise(vQ*5.))*(.3+.7*vnoise(vQ*21.+3.)); float s=pow(max(dot(r,uSunDir),0.),900.)*14.;
-  vec3 col; float a;
+  sky=mix(sky,uAmbAvg*.012,in_); s*=1.-in_; vec3 col; float a;
   if(vK<.5){ a=min(1.,f*1.25); col=sky*(f*1.25)+uSunCol*s*f; float d=dirt*.045; col+=(uAmbAvg*.10+uSunCol*.03*max(dot(uSunDir,-n),0.))*d*3.; a+=d; if(uFar.x>0.){ float k=uFar.x; col+=mix(vec3(.004),vec3(1.,.62,.26)*.55,uFar.y)*k*(1.-a); a=mix(a,1.,k);} }
   else if(vK<1.5){ float g=.30+.10*sin(vQ.x*900.)*sin(vQ.y*900.)*step(vZ,1.2); a=g/mix(1.,max(c,.25),.6); a=min(a,.85); col=vec3(.012)*a+uAmbAvg*.012*a+uSunCol*max(dot(uSunDir,-n),0.)*.008*a; if(uFar.x>0.){ a=mix(a,1.,uFar.x);} }
   else if(vK<2.5){ a=min(1.,f*1.5)+.02; col=sky*f*uFar.y+vec3(.02)*f; }
+  else if(vK>4.5){ a=f*.8+.015; col=mix(uAmbAvg*.02,uAmbAvg*.05,vnoise(vQ*3.))*a+vec3(1.,.8,.5)*uVolD.yzw*.10*a; }
   else if(vK>3.5){ a=.86; float t=max(dot(uSunDir,n),0.)+max(dot(uSunDir,-n),0.)*.8; col=(uAmbAvg*.16+uSunCol*t*.07)*vec3(1.,.97,.88)*(.85+.3*dirt); a=.9; }
   else { a=1.; vec3 q=reflect(v,n); vec2 ho=vec2(0.); col=mix(uAmbAvg*.035,sky*.10,.35)*(.8+.4*vnoise(q.xy*2.+q.z)); }
   vec3 tr,ad; airBetween(vRel,tr,ad); gl_FragColor=vec4(col*tr+ad*a,a);
 }`, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor });
 }
-const KIND = { clear: 0, screen: 1, lamp: 2, mirror: 3, frost: 4 };
+const KIND = { clear: 0, screen: 1, lamp: 2, mirror: 3, frost: 4, case: 5 };
 function glassGeometry(list) {
   const P = [], N = [], K = [], Q = [], F = []; const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
   for (const [kind, , p] of list) { const n = p.length / 3, s = P.length / 3; a.fromArray(p, 0); b.fromArray(p, 3).sub(a); c.fromArray(p, (n - 1) * 3).sub(a); const nn = b.clone().cross(c).normalize(), u = b.clone().normalize(), v = nn.clone().cross(u); for (let i = 0; i < n; i++) { P.push(p[i * 3], p[i * 3 + 1], p[i * 3 + 2]); N.push(nn.x, nn.y, nn.z); K.push(KIND[kind] ?? 0); c.fromArray(p, i * 3); Q.push(c.dot(u), c.dot(v)); } for (let i = 1; i < n - 1; i++) F.push(s, s + i, s + i + 1); }
