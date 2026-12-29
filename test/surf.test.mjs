@@ -4,9 +4,9 @@ import { readFileSync } from 'node:fs';
 
 // The game is one HTML file. Its wave and physics sit in a script of their own, with no DOM in it.
 const html = readFileSync(new URL('../public/games/surf/index.html', import.meta.url), 'utf8');
-const { Wave, Ride, Autopilot, knot } = new Function(`${html.match(/<script id="sim">([\s\S]*?)<\/script>/)[1]}; return SurfSim;`)();
+const { Wave, Ride, Autopilot, TRICKS, knot } = new Function(`${html.match(/<script id="sim">([\s\S]*?)<\/script>/)[1]}; return SurfSim;`)();
 
-const none = () => ({ left: 0, right: 0, up: 0, down: 0, jump: false });
+const none = () => ({ left: 0, right: 0, up: 0, down: 0, jump: false, a: false, b: false, c: false });
 
 // Turns up the face and back down between two heights, the way a surfer pumps.
 function pump({ angle = 1.1, low = 5, high = 8.4, extra = () => {} } = {}) {
@@ -77,13 +77,65 @@ test('tricks in a row multiply, and the combo runs out', () => {
   assert.equal(r.combo, 1);
 });
 
+// Holds some keys for a while on a wave that can't end the ride, then lets go.
+function hold(keys, seconds, { every = {} } = {}) {
+  return surf((r) => ({ ...none(), ...every, ...(r.time > 1 && r.time < 1 + seconds ? Object.fromEntries([...keys].map((k) => [k, true])) : {}) }), 1 + seconds + 2, (r) => { r.safe = 9; });
+}
+// Takes off, holds the keys from just after takeoff, and stops after landing.
+function fly(keys, { from = .1, seconds = .5 } = {}) {
+  const jump = jumper(); let landed = false;
+  return surf((r) => {
+    if (r.mode !== 'air' || landed) return landed ? none() : jump(r);
+    const i = none(); if (r.air.time > from && r.air.time < from + seconds) for (const k of keys) i[k] = k.length > 1 ? 1 : true;
+    return i;
+  }, 40, (r) => { r.safe = 9; if (r.events.some((e) => e.type === 'land')) landed = true; });
+}
+
+test('each trick key and pair of keys does its own trick on the wave', () => {
+  for (const [keys, name] of [['a', 'Soul arch'], ['b', 'Hang five'], ['c', 'Slide 360'], ['ab', 'Hang ten'], ['bc', 'Handstand'], ['ac', 'Coffin']]) {
+    const run = hold(keys, 2);
+    assert.deepEqual(run.tricks.map((e) => e.name), [name]);
+    assert.equal(run.why, undefined);
+  }
+});
+
+test('holding a trick longer scores more, and harder tricks score more than easy ones', () => {
+  const points = (keys, seconds) => hold(keys, seconds).tricks[0].points;
+  assert.ok(points('a', 3) > points('a', 1.2));
+  for (const pair of ['ab', 'bc', 'ac']) for (const one of 'ab') assert.ok(points(pair, 2.5) > points(one, 2.5), `${pair} against ${one}`);
+});
+
+test('two keys pressed a moment apart still count as a pair', () => {
+  const run = surf((r) => ({ ...none(), b: r.time > 1 && r.time < 3, c: r.time > 1.05 && r.time < 3 }), 5, (r) => { r.safe = 9; });
+  assert.deepEqual(run.tricks.map((e) => e.name), ['Handstand']);
+});
+
+test('a direction key changes what a trick key does in the air', () => {
+  for (const [keys, name] of [[['a'], 'Indy'], [['b'], 'Method'], [['c'], 'Shove-it'], [['down', 'c'], 'Kickflip'], [['down', 'a'], 'Backflip'], [['up', 'b'], 'Superman'], [['left', 'down', 'a'], 'Rodeo flip']]) {
+    const run = fly(keys);
+    assert.ok(run.tricks.some((e) => e.name === name), `${keys} gave ${run.tricks.map((e) => e.name)} ${run.why ?? ''}`);
+  }
+});
+
+test('landing before a flip has come round is a wipeout', () => {
+  const why = [1, 1.1, 1.2, 1.3].map((from) => fly(['down', 'a'], { from }).why);
+  assert.ok(why.includes('Landed before the trick was done'), String(why));
+  assert.equal(fly(['down', 'a'], { from: .5 }).why, undefined);
+});
+
+test('every trick key on the start screen leads to a trick', () => {
+  const list = html.match(/onwave: \{([^}]*)\},\s*inair: \{([^}]*)\}/), ids = [...`${list[1]},${list[2]}`.matchAll(/(\w+): '/g)].map((m) => m[1]);
+  assert.deepEqual(ids.filter((id) => id !== 'spin').sort(), Object.keys(TRICKS).sort());
+});
+
 test('the ride behind the start screen never falls', () => {
-  const wave = new Wave(), r = new Ride(wave), pilot = new Autopilot();
+  const wave = new Wave(), r = new Ride(wave), pilot = new Autopilot(), shown = new Set();
   r.demo = true;
   for (let i = 0; i < 60 * 90; i++) {
-    wave.update(1 / 60, r); r.step(1 / 60, pilot.drive(r)); r.events.length = 0;
+    wave.update(1 / 60, r); r.step(1 / 60, pilot.drive(r, true)); for (const e of r.events.splice(0)) if (e.type === 'try') shown.add(e.id);
     assert.equal(r.mode, 'ride');
     const ahead = wave.ahead(r.z);
     assert.ok(ahead > 6 && ahead < 20, `${ahead.toFixed(1)} m ahead`);
   }
+  assert.equal(shown.size, 6, 'shows every trick that is done on the wave');
 });
