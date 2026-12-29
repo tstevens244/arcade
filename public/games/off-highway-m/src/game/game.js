@@ -10,7 +10,7 @@ import { Ground } from './ground.js';
 const H = 1 / 60;
 export class Game {
   constructor(canvas, q) { this.canvas = canvas; this.q = q; this.stage = new Stage(canvas, q); this.input = new Input(canvas); this.time = 0; this.acc = 0; this.mods = []; this.set = { fov: 70, bob: 1 }; this.spots = []; this.paused = true; this.ui = null; this.on = {}; this.steps = 0; }
-  busy() { return !!this.ui || this.paused && !this.sim; }
+  busy() { return !!this.ui || !!this.rc?.on || this.paused && !this.sim; }
   // small message service between the parts
   listen(n, f) { (this.on[n] ||= []).push(f); return this; }
   tell(n, a, b, c) { for (const f of this.on[n] || []) f(a, b, c); }
