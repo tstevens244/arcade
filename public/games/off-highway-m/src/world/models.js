@@ -1,6 +1,6 @@
 // Things used many times over (posts, bales, rocks, gates) and things that move about by themselves (tools, vehicles, props).
 import * as THREE from '../../vendor/three.js';
-import { parse, meshGeometry } from './build.js';
+import { parse, meshGeometry, glassGeometry, glassMaterial } from './build.js';
 import { G } from '../engine/globals.js';
 import { GLSL_GLOBALS, GLSL_AIR } from '../engine/chunks.js';
 import { LATE, GLSL_LATE } from '../engine/late.js';
@@ -15,9 +15,12 @@ export class Models {
   async load(url) {
     const { meta, buf, o } = parse(await unzip(url)), got = {};
     for (const e of meta.meshes) { const m = got[e.g] ||= { name: e.g, parts: [], box: new THREE.Box3(), ...(meta.nodes[e.g] || {}) }; m.parts.push({ g: meshGeometry(e, buf, o), c: new THREE.Vector3().fromArray(e.c), s: e.s, prop: e.kind === 'p' }); const P = m.parts.at(-1).g.attributes.position, v = new THREE.Vector3(); for (let i = 0; i < e.v; i++) m.box.expandByPoint(v.fromBufferAttribute(P, i).multiplyScalar(e.s).add(m.parts.at(-1).c)); }
+    const by = {}; for (const g of meta.glass || []) (by[g[1]] ||= []).push(g); for (const n in by) if (got[n]) got[n].glass = glassGeometry(by[n]);
     for (const n in got) { const m = got[n]; m.size = m.box.getSize(new THREE.Vector3()).length(); this.list[n] = m; } this.meta ||= {}; this.meta[meta.name] = meta; return meta;
   }
   get(n) { const m = this.list[n]; if (!m) throw new Error('no model called ' + n); return m; }
+  // window glass is drawn late, so its meshes live in the late scene and copy the place of what they belong to
+  pane(n, on, late) { const q = this.get(n).glass; if (!q) return null; this.gm ||= glassMaterial({ value: new THREE.Vector2(0, 0) }); const g = new THREE.Mesh(q, this.gm); g.matrixAutoUpdate = false; g.renderOrder = 5; g.frustumCulled = false; g.onNode = on; late.add(g); return g; }
   // a single one, to carry, drive or throw
   clone(n, mats) { const g = new THREE.Group(); g.name = n; for (const p of this.get(n).parts) { const m = new THREE.Mesh(p.g, mats ? mats[p.prop ? 1 : 0] : p.prop ? this.mats.anyp : this.mats.any); m.position.copy(p.c); m.scale.setScalar(p.s); m.castShadow = m.receiveShadow = true; g.add(m); } return g; }
 }

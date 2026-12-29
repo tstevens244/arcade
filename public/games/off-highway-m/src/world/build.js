@@ -51,12 +51,12 @@ void main(){
   else if(vK<2.5){ a=min(1.,f*1.5)+.02; col=sky*f*uFar.y+vec3(.02)*f; }
   else if(vK>4.5){ a=f*.8+.015; col=mix(uAmbAvg*.02,uAmbAvg*.05,vnoise(vQ*3.))*a+vec3(1.,.8,.5)*uVolD.yzw*.10*a; }
   else if(vK>3.5){ a=.86; float t=max(dot(uSunDir,n),0.)+max(dot(uSunDir,-n),0.)*.8; col=(uAmbAvg*.16+uSunCol*t*.07)*vec3(1.,.97,.88)*(.85+.3*dirt); a=.9; }
-  else { a=1.; vec3 q=reflect(v,n); vec2 ho=vec2(0.); col=mix(uAmbAvg*.035,sky*.10,.35)*(.8+.4*vnoise(q.xy*2.+q.z)); }
+  else { a=1.; vec3 q=reflect(v,n); float hz=.02+.05*vnoise(vec2(atan(q.x,q.z)*14.,2.)); vec3 up_=skyLow(normalize(vec3(q.x,max(q.y,.0)+.01,q.z))), gr=(uAmbAvg*.30+uSunCol*max(uSunDir.y,.05)*.30)*mix(vec3(.13,.11,.05),vec3(.20,.17,.10),vnoise(q.xz/max(-q.y,.03)*2.)); vec3 out_=mix(gr,mix(gr*.35,up_,smoothstep(hz,hz+.02,q.y)),smoothstep(-.02,.0,q.y)); col=mix(out_*.86,uAmbAvg*.035*(.8+.4*vnoise(q.xy*2.+q.z)),in_); }
   vec3 tr,ad; airBetween(vRel,tr,ad); gl_FragColor=vec4(col*tr+ad*a,a);
 }`, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor });
 }
 const KIND = { clear: 0, screen: 1, lamp: 2, mirror: 3, frost: 4, case: 5 };
-function glassGeometry(list) {
+export function glassGeometry(list) {
   const P = [], N = [], K = [], Q = [], F = []; const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
   for (const [kind, , p] of list) { const n = p.length / 3, s = P.length / 3; a.fromArray(p, 0); b.fromArray(p, 3).sub(a); c.fromArray(p, (n - 1) * 3).sub(a); const nn = b.clone().cross(c).normalize(), u = b.clone().normalize(), v = nn.clone().cross(u); for (let i = 0; i < n; i++) { P.push(p[i * 3], p[i * 3 + 1], p[i * 3 + 2]); N.push(nn.x, nn.y, nn.z); K.push(KIND[kind] ?? 0); c.fromArray(p, i * 3); Q.push(c.dot(u), c.dot(v)); } for (let i = 1; i < n - 1; i++) F.push(s, s + i, s + i + 1); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aN', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('aKind', new THREE.Float32BufferAttribute(K, 1)); g.setAttribute('aQ', new THREE.Float32BufferAttribute(Q, 2)); g.setIndex(F); return g;

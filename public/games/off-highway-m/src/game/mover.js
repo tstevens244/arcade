@@ -59,7 +59,7 @@ export class Mover {
     L[id.chest].premultiply(q1.setFromAxisAngle(X, breathe)); const tw = armed && !o.first ? this.aim : 0; if (armed && h.long && tw) { L[id.spine].premultiply(q1.setFromAxisAngle(Y, -.22 * tw)); L[id.chest].premultiply(q1.setFromAxisAngle(Y, -.30 * tw)); }
     const up = -this.lookP * (armed && !o.first ? .35 + .3 * this.aim : .25) * (o.first ? .4 : 1); L[id.spine].premultiply(q1.setFromAxisAngle(X, up * .5)); L[id.chest].premultiply(q1.setFromAxisAngle(X, up * .5)); L[id.neck].premultiply(q1.setFromEuler(new THREE.Euler(-(this.lookP + up) * .45, this.lookY * .45 + .26 * tw, 0, 'YXZ'))); L[id.head].premultiply(q1.setFromEuler(new THREE.Euler(-(this.lookP + up) * .5, this.lookY * .5 + .26 * tw, h.long ? .10 * tw : 0, 'YXZ')));
     if (this.hurt > 0) { this.hurt = Math.max(0, this.hurt - dt * 2.4); const k = Math.sin(this.hurt * PI) * .35; L[id.spine].premultiply(q1.setFromAxisAngle(X, -k * .5)); L[id.chest].premultiply(q1.setFromAxisAngle(Z, k * (this.hurtS || 1) * .6)); }
-    f.root.position.copy(o.pos); f.root.rotation.set(0, face + PI, 0); f.root.updateMatrixWorld(true);
+    f.root.position.copy(o.pos); if (o.q) f.root.quaternion.copy(o.q); else f.root.rotation.set(0, face + PI, 0); f.root.updateMatrixWorld(true);
     if (pose === 'foot') {
       if (this.swimK > .01) this.swimming(o, t); f.solve(); if (this.swimK < .5 && this.climbK < .5) this.feet(o, dt); if (this.climbK > .01) this.climbing(o, t);
     } else this.seated(o, t, dt);
