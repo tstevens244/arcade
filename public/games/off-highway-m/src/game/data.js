@@ -9,7 +9,7 @@ export const ITEMS = {
   boltgun: { n: 'Bolt-action rifle and scope', m: 'boltgun', t: 'gun', h: 'boltgun', eq: 1, d: 'Virgil\'s deer rifle, back where it belongs.', gun: { dmg: 118, n: 1, spread: .0006, rate: 1.35, mag: 4, load: 2.6, ammo: 'ammo308', snd: 'big', far: 480, loud: 340, act: 'bolt', v: 1.15 } },
   bow: { n: 'Recurve bow', m: 'bow', t: 'bow', h: 'bow', eq: 1, d: 'Makes no more noise than a breath. Hold to draw.', gun: { dmg: 92, n: 1, spread: .002, rate: .9, mag: 1, load: .7, ammo: 'arrow', snd: 'bow', far: 70, loud: 14, v: .1 } },
   // tools
-  shovel: { n: 'Shovel', m: 'shovel', t: 'tool', h: 'shovel', eq: 1, d: 'Digs where something is buried.', hit: { dmg: 24, r: 1.7, len: .85, kind: 'chop' } },
+  shovel: { n: 'Shovel', m: 'shovel', t: 'tool', h: 'shovel', eq: 1, d: 'Digs where something is buried.', hit: { dmg: 24, r: 2.25, len: .85, kind: 'chop' } },
   axe: { n: 'Axe', m: 'axe', t: 'tool', h: 'axe', eq: 1, d: 'For fallen logs, and arguments.', hit: { dmg: 46, r: 1.7, len: .8, kind: 'chop' } },
   crowbar: { n: 'Crowbar', m: 'crowbar', t: 'tool', h: 'crowbar', eq: 1, d: 'Opens things that were nailed or stuck shut.', hit: { dmg: 30, r: 1.6, len: .6, kind: 'chop' } },
   hammer: { n: 'Hammer', m: 'hammer', t: 'tool', h: 'hammer', eq: 1, d: 'Fixes fence.', hit: { dmg: 20, r: 1.5, len: .5, kind: 'chop' } },
