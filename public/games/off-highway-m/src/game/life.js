@@ -6,7 +6,7 @@ import { SETTINGS } from '../ui/settings.js';
 
 const V = THREE.Vector3, v = new V(), w = new V(), cl = (x, a, b) => x < a ? a : x > b ? b : x;
 const KEEP = new Set(['key', 'part', 'med']); // these are never lost
-const WHY = { crash: 'You hit something harder than you are.', fall: 'That was a long way down.', bullet: 'Somebody was a better shot.', punch: 'You lost that one.', boar: 'The boar won.', buck: 'The buck won.', coyote: 'The pack got you.', wasps: 'Too many wasps.', rabid: 'It bit you.', roof: 'The roof came down.', drown: 'The water won.', kick: 'Never stand behind a horse.' };
+const WHY = { crash: 'You hit something harder than you are.', fall: 'That was a long way down.', bullet: 'Somebody was a better shot.', punch: 'You lost that one.', boar: 'The boar won.', buck: 'The buck won.', coyote: 'The pack got you.', wasps: 'Too many wasps.', rabid: 'It bit you.', roof: 'The roof came down.', drown: 'The water won.', kick: 'Never stand behind a horse.', zap: 'The kite went all the way up. So did you.' };
 export class Life {
   constructor(g) {
     this.g = g; this.hp = 100; this.since = 99; this.dead = 0; this.why = ''; this.bags = []; this.cold = 0; this.awake = 0; g.life = this; g.hurt = (n, why, from) => this.hurt(n, why, from); g.say = t => g.hud.say('', t);
