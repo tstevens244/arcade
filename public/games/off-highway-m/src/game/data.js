@@ -17,7 +17,7 @@ export const ITEMS = {
   detector: { n: 'Metal detector', m: 'detector', t: 'tool', h: 'detector', eq: 1, d: 'Hums louder the closer you get. Dig when it screams.', buy: 180 },
   rod: { n: 'Fishing rod', m: 'rod', t: 'tool', h: 'rod', eq: 1, d: 'Hold to wind up, let go to cast.', buy: 38 },
   smoker: { n: 'Bee smoker', m: 'smoker', t: 'tool', h: 'smoker', eq: 1, d: 'Smoke makes wasps leave.' },
-  binoculars: { n: 'Binoculars', m: 'binoculars', t: 'tool', h: 'binoculars', eq: 1, d: 'Hold the right button to look.', buy: 45 },
+  binoculars: { n: 'Binoculars', m: 'binoculars', t: 'tool', h: 'binoculars', eq: 1, d: 'Hold the right button, or G, to look.', buy: 45 },
   walkie: { n: 'Hand radio', m: 'walkie', t: 'tool', h: 'small', eq: 1, d: 'Boone is on channel 9. He is always on channel 9.' },
   camera_trail: { n: 'Trail camera', m: 'camera_trail', t: 'tool', h: 'small', eq: 1, d: 'Strap it to a tree and come back tomorrow.', buy: 60 },
   harmonica: { n: 'Harmonica', m: 'harmonica', t: 'tool', h: 'small', eq: 1, d: 'You know one song.' },

@@ -2,6 +2,7 @@
 import * as THREE from '../../vendor/three.js';
 import { G } from './globals.js';
 import { Pass, target } from './pass.js';
+import { Stars } from './stars.js';
 
 const RG = 6360e3, RT = 6460e3;                  // ground and top of the air, metres
 const RAY = [5.802e-6, 13.558e-6, 33.1e-6], OZO = [0.65e-6, 1.881e-6, 0.085e-6];
@@ -152,13 +153,14 @@ void main(){ vec2 xz=(vUv-.5)/uArea.xy; float od=0.; const int N=8; vec3 s=uSunD
 const DOME_VS = 'varying vec3 vD; void main(){ vD=(modelMatrix*vec4(position,0.)).xyz; vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(vD,1.); gl_Position=p.xyww; }';
 const DOME = /* glsl */`
 precision highp float; varying vec3 vD;
-uniform sampler2D uSky,uC0,uC1,uMoonTex,uTr; uniform float uCM,uSunE,uMoonE,uStars,uOver,uLow,uEnv; uniform vec3 uSun,uMoon,uGround,uMoonU,uMoonV; uniform mat3 uStarM; uniform float uFlash; uniform vec4 uBolt;
+uniform sampler2D uSky,uC0,uC1,uMoonTex,uTr; uniform float uCM,uSunE,uMoonE,uStars,uOver,uLow,uEnv,uGlow,uFill; uniform vec3 uSun,uMoon,uGround,uMoonU,uMoonV; uniform mat3 uStarM; uniform float uFlash; uniform vec4 uBolt;
 float h13(vec3 p){ p=fract(p*.1031); p+=dot(p,p.zyx+31.32); return fract((p.x+p.y)*p.z); }
+float vn(vec3 p){ vec3 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(mix(h13(i),h13(i+vec3(1,0,0)),f.x),mix(h13(i+vec3(0,1,0)),h13(i+vec3(1,1,0)),f.x),f.y),mix(mix(h13(i+vec3(0,0,1)),h13(i+vec3(1,0,1)),f.x),mix(h13(i+vec3(0,1,1)),h13(i+vec3(1,1,1)),f.x),f.y),f.z); }
 vec3 sky(vec3 d){ float l=asin(clamp(d.y,-1.,1.)); return texture2D(uSky,vec2(atan(d.x,d.z)*.15915494+.5,.5+.5*sign(l)*sqrt(abs(l)*.63661977))).rgb; }
 vec4 cl(vec3 d){ float l=asin(clamp(d.y,0.,1.)); vec2 u=vec2(atan(d.x,d.z)*.15915494+.5,sqrt(l*.63661977)); return mix(texture2D(uC0,u),texture2D(uC1,u),uCM); }
 void main(){
-  vec3 d=normalize(vD); vec3 c=sky(d);
-  if(uEnv>.5&&d.y<0.){ c=mix(c,uGround,smoothstep(0.,-.06,d.y)); gl_FragColor=vec4(c,1.); return; }
+  vec3 d=normalize(vD); vec3 c=sky(d)+uStars*uGlow*vec3(.40,.60,1.)*(.55+.9*exp(-max(d.y,0.)*4.5));
+  if(uEnv>.5){ c+=uFill*vec3(.62,.80,1.2)*(d.y<0.?.35:1.); if(d.y<0.){ c=mix(c,uGround+uFill*vec3(.10,.11,.12),smoothstep(0.,-.06,d.y)); gl_FragColor=vec4(c,1.); return; } }
   float H=6360e3; vec3 T=texture2D(uTr,vec2(clamp((d.y<0.?1.:0.)+(1.-clamp(d.y*8.,0.,1.))*.55,0.,1.),.02)).rgb;
   float cs=dot(d,uSun);
   if(uEnv<.5){
@@ -170,8 +172,8 @@ void main(){
     if(uStars>.001&&d.y>-.02){
       vec3 s=uStarM*d; float ext=exp(-.22/max(d.y+.03,.03));
       // band of the Milky Way
-      float gb=dot(s,normalize(vec3(-.48,.58,-.66))); float mw=exp(-gb*gb*22.); vec3 q=s*6.; float n=h13(floor(q*9.))*.3; 
-      float cloudy=.5+.5*sin(s.x*9.+sin(s.y*7.)*2.+s.z*5.); c+=vec3(.75,.82,1.)*mw*(.35+.65*cloudy)*.0011*uStars*ext;
+      float gb=dot(s,vec3(-.8676,-.1981,.4560)),mw=exp(-gb*gb*26.);
+      if(mw>.02){ float n=vn(s*5.)*.5+vn(s*11.)*.3+vn(s*27.)*.2,rift=smoothstep(.10,.0,abs(gb+.03*sin(s.x*7.+s.y*5.)))*smoothstep(.42,.62,vn(s*8.+3.)); c+=vec3(.80,.86,1.)*mw*(.25+1.25*n*n*1.6)*(1.-.62*rift)*.0017*uStars*ext; }
     }
     float am=acos(clamp(dot(d,uMoon),-1.,1.)); const float mr=.0105;
     if(am<mr*1.05&&d.y>-.01){ vec2 u=vec2(dot(d,uMoonU),dot(d,uMoonV))/mr; float rr=dot(u,u); if(rr<1.){ vec3 n=u.x*uMoonU+u.y*uMoonV-sqrt(1.-rr)*uMoon; float lit=max(dot(n,uSun),0.); vec3 m=texture2D(uMoonTex,u*.48+.5).rgb; c=mix(c,c*.6+m*(.02+lit)*vec3(1.,.94,.84)*uMoonE,smoothstep(1.,.93,rr)); } }
@@ -217,9 +219,9 @@ export class Sky {
     G.uCloudTex.value = this.shT.texture; G.uCloudMap.value.set(1 / 5200, 1 / 5200, .5, .5); G.uSkyTex.value = this.view.texture;
     this.step = 0; this.steps = q.cloudSteps || 24; this.front = 0; this.ready = 0;
     const mk = env => new THREE.ShaderMaterial({ vertexShader: DOME_VS, fragmentShader: DOME, side: THREE.BackSide, depthWrite: false, depthTest: !env, fog: false, toneMapped: false, uniforms: { ...this.domeU, uEnv: { value: env ? 1 : 0 } } });
-    this.domeU = { uBolt: { value: new THREE.Vector4(.4, .6, .3, 0) }, uSky: { value: this.view.texture }, uTr: { value: this.tr.texture }, uC0: { value: this.cl[0].texture }, uC1: { value: this.cl[1].texture }, uCM: { value: 0 }, uSunE: { value: SUN_E }, uMoonE: { value: 0 }, uStars: { value: 0 }, uOver: { value: 0 }, uLow: { value: 1 }, uSun: { value: this.sun }, uMoon: { value: this.moon }, uMoonU: { value: new THREE.Vector3() }, uMoonV: { value: new THREE.Vector3() }, uGround: { value: new THREE.Color() }, uMoonTex: { value: moonPicture() }, uStarM: { value: new THREE.Matrix3() }, uFlash: { value: 0 } };
+    this.domeU = { uBolt: { value: new THREE.Vector4(.4, .6, .3, 0) }, uSky: { value: this.view.texture }, uTr: { value: this.tr.texture }, uC0: { value: this.cl[0].texture }, uC1: { value: this.cl[1].texture }, uCM: { value: 0 }, uSunE: { value: SUN_E }, uMoonE: { value: 0 }, uStars: { value: 0 }, uOver: { value: 0 }, uLow: { value: 1 }, uSun: { value: this.sun }, uMoon: { value: this.moon }, uMoonU: { value: new THREE.Vector3() }, uMoonV: { value: new THREE.Vector3() }, uGround: { value: new THREE.Color() }, uMoonTex: { value: moonPicture() }, uStarM: { value: new THREE.Matrix3() }, uFlash: { value: 0 }, uGlow: { value: .0015 }, uFill: { value: 0 } };
     this.dome = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), mk(false)); this.dome.frustumCulled = false; this.dome.renderOrder = 900; this.dome.material.depthFunc = THREE.LessEqualDepth;
-    this.dome.onBeforeRender = () => {}; scene.add(this.dome);
+    const D = this.domeU; this.stars = new Stars({ uC0: D.uC0, uC1: D.uC1, uCM: D.uCM }); scene.add(this.dome, this.stars.mesh);
     this.envScene = new THREE.Scene(); this.envScene.add(new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), mk(true)));
     this.cube = new THREE.WebGLCubeRenderTarget(64, { type: THREE.HalfFloatType, generateMipmaps: false }); this.cubeCam = new THREE.CubeCamera(.1, 10, this.cube);
     this.pm = new THREE.PMREMGenerator(renderer); this.env = null; this.envAt = -1; this.sunK = new THREE.Color(); this.lutAt = null;
@@ -238,7 +240,7 @@ export class Sky {
     const r = this.r, U = this.domeU; this.luts();
     this.drift.x += this.wind[0] * dt; this.drift.y += this.wind[1] * dt;
     const cl = this.clU.uCl.value; cl.set(this.cover, 1300 + 2200 * this.storm, 1250 - 350 * this.storm, this.storm);
-    const V = this.pView.u; V.uMoonE.value = U.uMoonE.value; V.uOver.value = this.over;
+    const V = this.pView.u; V.uMoonE.value = U.uMoonE.value * (1 - this.over) ** 2; V.uOver.value = this.over;
     this.pView.render(r, this.view);
     // clouds: a strip each frame, three pictures taking turns so nothing pops
     const strips = this.ready < 2 ? 1 : this.steps;
