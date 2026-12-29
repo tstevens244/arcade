@@ -1,0 +1,69 @@
+.table {
+  --size: min(100vw - 32px, 100dvh - 170px, 680px);
+  width: var(--size);
+  min-width: 260px;
+  min-height: 100%;
+  margin: 0 auto;
+  padding: 12px 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 12px;
+}
+.table header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; }
+.table h1 { font-size: 32px; }
+.back { padding: 10px 0; font-weight: 600; }
+.scores b { font: 26px/1 var(--title); }
+.scores span { margin-left: 10px; }
+
+.board { position: relative; aspect-ratio: 1; border: 8px solid #0e3d2f; border-radius: 18px; overflow: hidden; background: var(--board); }
+canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+.panel {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  padding: 16px;
+  text-align: center;
+  color: var(--cream);
+  background: rgb(9 40 30 / .92);
+}
+.panel[hidden] { display: none; }
+.panel h2 { font-size: clamp(34px, 8vw, 52px); }
+.panel .play { margin-top: 6px; border: 0; min-height: 48px; cursor: pointer; }
+.panel :focus-visible { outline-color: var(--cream); }
+
+.controls { display: flex; justify-content: center; align-items: center; gap: 24px; }
+.controls button {
+  min-width: 56px;
+  min-height: 48px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--ink);
+  color: var(--cream);
+  font: 600 17px/1 system-ui, sans-serif;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.controls #pause { padding: 0 20px; }
+.controls button:disabled { opacity: .45; cursor: default; }
+.pad { display: none; grid-template-columns: repeat(3, 60px); gap: 6px; }
+.pad [data-dir=up] { grid-column: 2; }
+.pad [data-dir=left] { grid-column: 1; }
+
+/* Touch screens get steering buttons. */
+@media (pointer: coarse) {
+  .table { --size: min(100vw - 32px, 100dvh - 230px, 680px); }
+  .pad { display: grid; }
+}
+/* A phone on its side: controls go beside the board. */
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 520px) {
+  .table { width: auto; padding: 8px 16px; display: grid; grid-template-columns: auto auto; justify-content: center; align-content: center; gap: 8px 32px; }
+  .board { grid-row: 1 / 3; height: calc(100dvh - 16px); }
+  .table header { flex-direction: column; justify-content: center; }
+  .controls { flex-direction: column; gap: 12px; }
+}
