@@ -13,7 +13,7 @@ export class Stage {
     r.setPixelRatio(1); r.toneMapping = THREE.NoToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.info.autoReset = false; r.autoClear = false; r.sortObjects = true;
     this.scene = new THREE.Scene(); this.scene.fog = new THREE.FogExp2(0, 0); this.scene.matrixWorldAutoUpdate = true;
     this.cam = new THREE.PerspectiveCamera(68, 1, .08, 6000); this.cam.rotation.order = 'YXZ'; this.scene.add(this.cam);
-    this.sun = new Sun(q); this.scene.add(this.sun); this.sky = new Sky(r, this.scene, q); this.post = new Post(r, q);
+    this.late = new THREE.Scene(); this.late.fog = new THREE.FogExp2(0, 0); this.sun = new Sun(q); this.scene.add(this.sun); this.sky = new Sky(r, this.scene, q); this.post = new Post(r, q);
     this.hour = 9; this.day = 1; this.wx = { cover: .35, storm: 0, fog: .3, rain: 0, wind: .35, frost: 0, wet: 0, puddle: 0, haze: 1 }; this.envT = 0; this.moonPhase = .35; this.scaleK = 1; this.before = []; this.indoor = 0; this.flash = 0;
     this.sunUp = new THREE.Vector3(); this.moonUp = new THREE.Vector3(); this.tmp = new THREE.Vector3(); this.c = new THREE.Color(); this.fall = 0;
   }
@@ -56,6 +56,7 @@ export class Stage {
     this.sky.update(dt, t); this.envT -= dt; if (this.envT <= 0 || this.sky.ready < 3) { this.envT = 2.5; this.sky.updateEnv(this.scene, this.sky.domeU.uGround.value); }
     for (const f of this.before) f(cam, dt, t);
     r.setRenderTarget(this.post.main); r.clear(true, true, false); r.render(this.scene, cam);
-    if (this.over) this.over(r, cam); this.post.run(cam, dt, this.sun, null);
+    this.late.environment = this.scene.environment; this.post.run(cam, dt, this.sun, null, this.late.children.length ? this.late : null);
+    if (this.over) this.over(r, cam);
   }
 }

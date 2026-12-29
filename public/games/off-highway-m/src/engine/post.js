@@ -3,6 +3,7 @@ import * as THREE from '../../vendor/three.js';
 import { Pass, target } from './pass.js';
 import { G } from './globals.js';
 import { GLSL_AIR } from './chunks.js';
+import { LATE } from './late.js';
 
 const DEPTH = /* glsl */`
 uniform highp sampler2D tDepth; uniform vec4 uProj; uniform vec2 uNF; // proj: 1/P00, 1/P11, jitter
@@ -57,9 +58,19 @@ const METER = /* glsl */`
 precision highp float; varying vec2 vUv; uniform sampler2D tA,tOld; uniform float uK,uLo,uHi,uBias;
 void main(){ float s=0.,w=0.; for(int y=0;y<8;y++)for(int x=0;x<12;x++){ vec2 u=(vec2(x,y)+.5)/vec2(12.,8.); vec3 c=texture2D(tA,u).rgb; float l=dot(c,vec3(.2126,.7152,.0722)); float k=exp(-dot(u-vec2(.5,.45),u-vec2(.5,.45))*5.); s+=log2(max(l,1e-5))*k; w+=k; }
   float ev=clamp(s/w,uLo,uHi); float o=texture2D(tOld,vec2(.5)).r; if(isnan(o)||uK>=1.) o=ev; float k=ev>o?uK:uK*.55; gl_FragColor=vec4(mix(o,ev,min(k,1.)),0.,0.,1.); }`;
+const COPY = /* glsl */`
+precision highp float; varying vec2 vUv; uniform sampler2D tC,tAO; uniform highp sampler2D tDepth; uniform vec2 uNF,uHalf; uniform float uAO;
+float eyeZ(float d){ float n=uNF.x,f=uNF.y; return n*f/(f-d*(f-n)); }
+void main(){
+  float d=texture2D(tDepth,vUv).r; vec3 c=texture2D(tC,vUv).rgb; if(any(isnan(c))) c=vec3(0.);
+  if(uAO>0.&&d<.99999){ float z=eyeZ(d); vec2 g=vUv/uHalf-.5,f=fract(g); vec2 b=(floor(g)+.5)*uHalf; float s=0.,w=1e-5; // pick the half-size samples at about the same distance
+    for(int i=0;i<4;i++){ vec2 o=vec2(i&1,i>>1); vec2 q=texture2D(tAO,b+o*uHalf).rg; float k=(o.x>.5?f.x:1.-f.x)*(o.y>.5?f.y:1.-f.y)*(1./(.02+abs(q.g-z)/z)); s+=q.r*k; w+=k; }
+    c*=mix(1.,s/w,uAO*smoothstep(160.,50.,z)); }
+  gl_FragColor=vec4(c,1.);
+}`;
 const FINAL = /* glsl */`
-precision highp float; varying vec2 vUv; uniform sampler2D tC,tAO,tSh,tB,tE; uniform highp sampler2D tDepth; uniform vec4 uProj; uniform vec2 uNF,uPx,uHalf;
-uniform float uAO,uShaft,uBloom,uGrain,uT,uVig,uSat,uCon,uFade,uHurt,uBias,uKey,uWarm,uBlurry; uniform vec3 uTint,uSunCol,uFadeCol;
+precision highp float; varying vec2 vUv; uniform sampler2D tC,tSh,tB,tE; uniform highp sampler2D tDepth; uniform vec4 uProj; uniform vec2 uNF,uPx,uHalf;
+uniform float uShaft,uBloom,uGrain,uT,uVig,uSat,uCon,uFade,uHurt,uBias,uKey,uWarm,uBlurry; uniform vec3 uTint,uSunCol,uFadeCol;
 float eyeZ(float d){ float n=uNF.x,f=uNF.y; return n*f/(f-d*(f-n)); }
 vec4 joint(sampler2D t,float z,int comp){ // pick the half-size samples at about the same distance
   vec2 g=vUv/uHalf-.5,f=fract(g); vec2 b=(floor(g)+.5)*uHalf; vec4 s=vec4(0.); float w=1e-5;
@@ -75,7 +86,6 @@ vec3 agx(vec3 v){
 float h12(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 void main(){
   float d=texture2D(tDepth,vUv).r,z=eyeZ(d); vec3 c=texture2D(tC,vUv).rgb; if(any(isnan(c))) c=vec3(0.);
-  if(uAO>0.&&d<.99999){ float a=joint(tAO,z,0).r; a=mix(1.,a,uAO*smoothstep(160.,50.,z)); float l=dot(c,vec3(.3,.6,.1)); c*=mix(vec3(a),vec3(1.),0.)*1.; }
   if(uShaft>0.) c+=joint(tSh,min(z,900.),1).rgb*uSunCol*uShaft;
   vec3 b=texture2D(tB,vUv).rgb; c=mix(c,b,uBloom+uBlurry);
   float ev=texture2D(tE,vec2(.5)).r; c*=uKey*exp2(-ev+uBias);
@@ -116,38 +126,37 @@ export class Post {
     this.pSB = new Pass(AOBLUR.replace('vec2 c=texture2D(tA,vUv).rg; float s=c.r,w=1.;', 'vec4 c=texture2D(tA,vUv); vec3 s=c.rgb; float w=1.;').replace('vec2 q=texture2D(tA,vUv+uD*float(i*k)).rg; float g=exp(-abs(q.g-c.g)/(c.g*.02+.03))', 'vec4 q=texture2D(tA,vUv+uD*float(i*k)); float g=exp(-abs(q.a-c.a)/(c.a*.05+.1))').replace('s+=q.r*g;', 's+=q.rgb*g;').replace('vec4(s/w,c.g,0.,1.)', 'vec4(s/w,c.a)'), { tA: { value: null }, uD: { value: new THREE.Vector2() } });
     this.pD = new Pass(DOWN, { tA: { value: null }, uPx: { value: new THREE.Vector2() }, uFirst: { value: 0 } }); this.pU = new Pass(UP, { tA: { value: null }, tB: { value: null }, uPx: { value: new THREE.Vector2() }, uMix: { value: .5 } });
     this.pM = new Pass(METER, { tA: { value: null }, tOld: { value: null }, uK: { value: 1 }, uLo: { value: -8 }, uHi: { value: 4 }, uBias: { value: 0 } });
-    const F = {}; for (const k of ['uAO', 'uShaft', 'uBloom', 'uGrain', 'uT', 'uVig', 'uSat', 'uCon', 'uFade', 'uHurt', 'uBias', 'uKey', 'uWarm', 'uBlurry']) F[k] = { value: 0 };
-    for (const k of ['tC', 'tAO', 'tSh', 'tB', 'tE']) F[k] = { value: null };
+    const F = {}; for (const k of ['uShaft', 'uBloom', 'uGrain', 'uT', 'uVig', 'uSat', 'uCon', 'uFade', 'uHurt', 'uBias', 'uKey', 'uWarm', 'uBlurry']) F[k] = { value: 0 };
+    for (const k of ['tC', 'tSh', 'tB', 'tE']) F[k] = { value: null };
     this.pF = new Pass(FINAL, { ...D, ...F, uPx: { value: new THREE.Vector2() }, uHalf: { value: new THREE.Vector2() }, uTint: { value: this.look.tint }, uSunCol: G.uSunCol, uFadeCol: { value: this.look.fadeCol } });
+    this.pC = new Pass(COPY, { ...D, tC: { value: null }, tAO: { value: null }, uAO: { value: 0 }, uHalf: { value: new THREE.Vector2() } });
     this.pX = new Pass(FXAA, { tA: { value: null }, uPx: { value: new THREE.Vector2() }, uSharp: { value: .18 }, uOn: { value: 1 } });
     this.blackT = G.uShadeTex.value;
   }
   size(w, h) {
     w = Math.max(64, w | 0); h = Math.max(64, h | 0); if (w === this.w && h === this.h) return; this.w = w; this.h = h;
-    for (const t of [this.main, this.ldr, this.ao, this.ao2, this.sh, this.sh2, this.copy, ...(this.mips || []), ...(this.ups || [])]) t && t.dispose();
+    for (const t of [this.main, this.ldr, this.ao, this.ao2, this.sh, this.sh2, this.late, ...(this.mips || []), ...(this.ups || [])]) t && t.dispose();
     const dt = new THREE.DepthTexture(w, h, THREE.UnsignedIntType); dt.minFilter = dt.magFilter = THREE.NearestFilter;
-    this.main = target(w, h, { depthBuffer: true, depthTexture: dt, samples: this.q.msaa }); this.ldr = target(w, h, { type: THREE.UnsignedByteType });
+    this.main = target(w, h, { depthBuffer: true, depthTexture: dt, samples: this.q.msaa }); this.ldr = target(w, h, { type: THREE.UnsignedByteType }); this.late = target(w, h);
     const hw = w >> 1, hh = h >> 1; if (this.q.ao) { this.ao = target(hw, hh); this.ao2 = target(hw, hh); } if (this.q.shafts) { this.sh = target(hw, hh); this.sh2 = target(hw, hh); }
     this.mips = []; this.ups = []; let a = hw, b = hh; for (let i = 0; i < 7 && a > 4 && b > 4; i++) { this.mips.push(target(a, b)); this.ups.push(target(a, b)); a >>= 1; b >>= 1; }
   }
-  copyBack() {     // a copy of what is drawn so far, for water to look through and mirror
-    const w = this.w, h = this.h; if (!this.copy || this.copy.width !== w >> 1) { this.copy && this.copy.dispose(); const dt = new THREE.DepthTexture(w, h, THREE.UnsignedIntType); this.copy = target(w >> 1, h >> 1); }
-    return this.copy;
-  }
-  run(cam, dt, sun, out = null) {
+  run(cam, dt, sun, out = null, lateScene = null) {
     const r = this.r, L = this.look, q = this.q, D = this.D, m = this.main; D.tDepth.value = m.depthTexture; const P = cam.projectionMatrix.elements; D.uProj.value.set(1 / P[0], 1 / P[5], 0, 0); D.uNF.value.set(cam.near, cam.far);
     const px = (t, k = 1) => [k / t.width, k / t.height];
     if (this.ao) { this.pAO.u.uPx.value.set(...px(m)); this.pAO.render(r, this.ao); this.pB1.u.tA.value = this.ao.texture; this.pB1.u.uD.value.set(1 / this.ao.width, 0); this.pB1.render(r, this.ao2); this.pB1.u.tA.value = this.ao2.texture; this.pB1.u.uD.value.set(0, 1 / this.ao.height); this.pB1.render(r, this.ao); }
+    const c = this.pC.u; c.tC.value = m.texture; c.tAO.value = this.ao ? this.ao.texture : this.blackT; c.uAO.value = this.ao ? L.ao : 0; c.uHalf.value.set(2 / m.width, 2 / m.height); this.pC.render(r, this.late);
+    if (lateScene) { LATE.tSceneL.value = m.texture; LATE.tDepthL.value = m.depthTexture; LATE.uResL.value.set(1 / m.width, 1 / m.height, 1 / P[0], 1 / P[5]); LATE.uNFL.value.set(cam.near, cam.far); r.setRenderTarget(this.late); r.render(lateScene, cam); }
     const shaftOn = this.sh && sun.shadow.map && L.shaft > 0;
     if (shaftOn) {
       const u = this.pS.u; u.tSh.value = sun.shadow.map.depthTexture; u.uSM.value = [0, 1, 2].map(i => sun.shadow.getMatrix(i)); u.uSD.value = sun.shadow._cascadeData; u.uInv.value.copy(cam.matrixWorld); u.uK.value = L.shaftDen; u.uT.value = (G.uTime.value * 7.3) % 1;
       this.pS.render(r, this.sh); this.pSB.u.tA.value = this.sh.texture; this.pSB.u.uD.value.set(1.6 / this.sh.width, 0); this.pSB.render(r, this.sh2); this.pSB.u.tA.value = this.sh2.texture; this.pSB.u.uD.value.set(0, 1.6 / this.sh.height); this.pSB.render(r, this.sh);
     }
-    let src = m; for (let i = 0; i < this.mips.length; i++) { this.pD.u.tA.value = src.texture; this.pD.u.uPx.value.set(...px(src)); this.pD.u.uFirst.value = i === 0 ? 2 ** (this.evGuess ?? 0) * 8 + 1e-3 : 0; this.pD.render(r, this.mips[i]); src = this.mips[i]; }
+    let src = this.late; for (let i = 0; i < this.mips.length; i++) { this.pD.u.tA.value = src.texture; this.pD.u.uPx.value.set(...px(src)); this.pD.u.uFirst.value = i === 0 ? 2 ** (this.evGuess ?? 0) * 8 + 1e-3 : 0; this.pD.render(r, this.mips[i]); src = this.mips[i]; }
     this.pM.u.tA.value = this.mips[Math.min(4, this.mips.length - 1)].texture; this.pM.u.tOld.value = this.ev[this.evI].texture; this.pM.u.uK.value = this.first ? 1 : 1 - Math.exp(-dt * L.speed); this.pM.u.uLo.value = L.lo; this.pM.u.uHi.value = L.hi; this.evI ^= 1; this.pM.render(r, this.ev[this.evI]); this.first = false;
     let up = this.mips[this.mips.length - 1]; for (let i = this.mips.length - 2; i >= 0; i--) { this.pU.u.tA.value = up.texture; this.pU.u.tB.value = this.mips[i].texture; this.pU.u.uPx.value.set(...px(up)); this.pU.u.uMix.value = .62; this.pU.render(r, this.ups[i]); up = this.ups[i]; }
-    const f = this.pF.u; f.tC.value = m.texture; f.tAO.value = this.ao ? this.ao.texture : this.blackT; f.tSh.value = this.sh ? this.sh.texture : this.blackT; f.tB.value = up.texture; f.tE.value = this.ev[this.evI].texture;
-    f.uAO.value = this.ao ? L.ao : 0; f.uShaft.value = shaftOn ? L.shaft : 0; f.uBloom.value = L.bloom; f.uGrain.value = L.grain; f.uT.value = G.uTime.value; f.uVig.value = L.vig; f.uSat.value = L.sat; f.uCon.value = L.con; f.uFade.value = L.fade; f.uHurt.value = L.hurt; f.uBias.value = L.bias; f.uKey.value = L.key; f.uBlurry.value = L.blurry; f.uPx.value.set(...px(m)); f.uHalf.value.set(2 / m.width, 2 / m.height);
+    const f = this.pF.u; f.tC.value = this.late.texture; f.tSh.value = this.sh ? this.sh.texture : this.blackT; f.tB.value = up.texture; f.tE.value = this.ev[this.evI].texture;
+    f.uShaft.value = shaftOn ? L.shaft : 0; f.uBloom.value = L.bloom; f.uGrain.value = L.grain; f.uT.value = G.uTime.value; f.uVig.value = L.vig; f.uSat.value = L.sat; f.uCon.value = L.con; f.uFade.value = L.fade; f.uHurt.value = L.hurt; f.uBias.value = L.bias; f.uKey.value = L.key; f.uBlurry.value = L.blurry; f.uPx.value.set(...px(m)); f.uHalf.value.set(2 / m.width, 2 / m.height);
     this.pF.render(r, this.ldr); this.pX.u.tA.value = this.ldr.texture; this.pX.u.uPx.value.set(...px(this.ldr)); this.pX.render(r, out);
   }
 }
