@@ -34,6 +34,7 @@ export const G = {
   uVolD: { value: v4(1, 0, 0, 0) },                        // sky share, lamp share (r,g,b) bounced inside
   uLampN: { value: 0 },
   uLamps: { value: Array.from({ length: LAMPS * LAMP_VECS }, () => v4()) },
+  uCuts: { value: Array.from({ length: 24 }, () => v4()) }, uCutN: { value: 0 },   // floors that the ground must not poke through: middle, cos, sin; half sizes
   uNight: { value: 0 },
   uDither: { value: 0 },
 };

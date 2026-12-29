@@ -14,7 +14,7 @@ function clump(blades, segs, seed) {      // x: side of the blade, y: how far up
   return { p, idx };
 }
 const VS = /* glsl */`
-uniform sampler2D tW0,tW1,uShadeTex; uniform vec4 uGr; uniform vec3 uEye2; uniform vec4 uWind,uPlayer,uLand; uniform float uTime2; uniform vec4 uBlades; uniform vec4 uTracks[24];
+uniform sampler2D tW0,tW1,uShadeTex; uniform vec4 uGr; uniform vec3 uEye2; uniform vec4 uWind,uPlayer,uLand; uniform float uTime2; uniform vec4 uBlades; uniform vec4 uTracks[24]; uniform vec4 uCuts[24]; uniform int uCutN;
 attribute vec4 aSpot; varying float vT; varying vec3 vC; varying float vGl;
 float h12v(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 float vnv(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h12v(i),h12v(i+vec2(1,0)),f.x),mix(h12v(i+vec2(0,1)),h12v(i+vec2(1,1)),f.x),f.y); }
@@ -35,6 +35,7 @@ float bid=position.z; float b1=h12v(vec2(bid*3.7+id*57.,id2*31.)),b2=h12v(vec2(b
 vec3 base=vec3(xz.x,0.,xz.y); float az=b1*6.2831853; vec2 d2=vec2(cos(az),sin(az)); float spread=uBlades.x*(.3+.7*b2); base.xz+=d2.yx*vec2(1.,-1.)*spread*(b3-.5)*2.; base.y=landY(base.xz);
 float dist=distance(uEye2,base); float fadeOut=1.-smoothstep(uGr.y*.80,uGr.y,dist+id*uGr.y*.08); float fadeIn=uGr.x>0.?smoothstep(uGr.x*.86,uGr.x*1.0,dist-id*uGr.x*.08):1.;
 float keep=step(h12v(xz*1.91+3.),den*uGr.z)*fadeIn; hgt*=(.62+.55*b2)*mix(.35,1.,fadeOut)*keep*step(.02,fadeOut);
+for(int i=0;i<uCutN;i++){ vec4 a=uCuts[i*2],b=uCuts[i*2+1]; vec2 q=base.xz-a.xy; q=vec2(a.z*q.x-a.w*q.y,a.w*q.x+a.z*q.y); if(abs(q.x)<b.x+.1&&abs(q.y)<b.y+.1) hgt=0.; }
 for(int i=0;i<24;i++){ vec4 k=uTracks[i]; if(k.w>0.){ vec2 q=base.xz-k.xy; hgt*=mix(1.,smoothstep(.12,.34,length(q)),k.w); } }
 float t=position.y; float wd=(wid+dist*uGr.w)*(hgt>.3?1.15:1.); float bend=lean*(.4+b3*1.1); float th=bend*t; vec3 dir=vec3(d2.x*sin(th),cos(th),d2.y*sin(th));
 vec2 wn=uWind.xy; float gust=vnv(xz*.055-wn*uWind.w*.22)*.7+vnv(xz*.21-wn*uWind.w*.5)*.3; float sw=(gust*1.25-.15)*uWind.z*hgt*1.5+sin(uTime2*(2.6+b1*2.)+id*40.)*.018*hgt*(1.+3.*uWind.z);

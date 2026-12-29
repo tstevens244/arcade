@@ -12,9 +12,12 @@ vec3 viewAt(vec2 uv){ float z=eyeZ(texture2D(tDepth,uv).r); return vec3((uv*2.-1
 `;
 const AO = /* glsl */`
 precision highp float; varying vec2 vUv; ${DEPTH} uniform vec2 uPx; uniform float uT;
+vec3 viewSnap(vec2 uv){ return viewAt((floor(uv/uPx)+.5)*uPx); } // distances are only right in the middle of a pixel
+#define viewAt viewSnap
 void main(){
-  float d0=texture2D(tDepth,vUv).r; if(d0>.99999){ gl_FragColor=vec4(1.,1e4,0.,1.); return; }
-  vec3 p=viewAt(vUv); vec3 a=viewAt(vUv+vec2(uPx.x,0.))-p,b=p-viewAt(vUv-vec2(uPx.x,0.)),c=viewAt(vUv+vec2(0.,uPx.y))-p,e=p-viewAt(vUv-vec2(0.,uPx.y));
+  vec2 U=vUv-.5*uPx; // the middle of one full-size pixel, not the corner between four
+  float d0=texture2D(tDepth,U).r; if(d0>.99999){ gl_FragColor=vec4(1.,1e4,0.,1.); return; }
+  vec3 p=viewAt(U); vec3 a=viewAt(U+vec2(uPx.x,0.))-p,b=p-viewAt(U-vec2(uPx.x,0.)),c=viewAt(U+vec2(0.,uPx.y))-p,e=p-viewAt(U-vec2(0.,uPx.y));
   vec3 dx=abs(a.z)<abs(b.z)?a:b,dy=abs(c.z)<abs(e.z)?c:e; vec3 n=normalize(cross(dx,dy)); vec3 v=normalize(-p);
   float R=1.35; float rad=clamp(R/(-p.z*uProj.y)*.5,uPx.y*2.,.16);
   float ig=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))); float ig2=fract(ig*7.31+.37);
@@ -24,13 +27,14 @@ void main(){
     vec3 dir=vec3(o,0.); vec3 od=dir-dot(dir,v)*v; vec3 ax=normalize(cross(dir,v)); vec3 pn=n-ax*dot(n,ax); float pl=length(pn); float cn=clamp(dot(pn,v)/max(pl,1e-4),-1.,1.); float nn=sign(dot(od,pn))*acos(cn);
     float h1=-1.,h2=-1.;
     for(int k=0;k<K;k++){ float t=(float(k)+ig2+.15)/float(K); t*=t; 
-      vec3 q=viewAt(vUv+os*t)-p; float l=length(q); float f=clamp(1.-l*l/(R*R),0.,1.); h1=max(h1,mix(-1.,dot(q/l,v),f));
-      q=viewAt(vUv-os*t)-p; l=length(q); f=clamp(1.-l*l/(R*R),0.,1.); h2=max(h2,mix(-1.,dot(q/l,v),f)); }
+      vec3 q=viewAt(U+os*t)-p; float l=length(q); float f=clamp(1.-l*l/(R*R),0.,1.); h1=max(h1,mix(-1.,dot(q/l,v),f));
+      q=viewAt(U-os*t)-p; l=length(q); f=clamp(1.-l*l/(R*R),0.,1.); h2=max(h2,mix(-1.,dot(q/l,v),f)); }
     float a1=nn+min(acos(clamp(h1,-1.,1.))-nn,1.5707963),a2=nn+max(-acos(clamp(h2,-1.,1.))-nn,-1.5707963);
     vis+=pl*.25*((-cos(2.*a1-nn)+cn+2.*a1*sin(nn))+(-cos(2.*a2-nn)+cn+2.*a2*sin(nn)));
   }
   vis/=float(S); gl_FragColor=vec4(clamp(vis,0.,1.),-p.z,0.,1.);
-}`;
+}
+#undef viewAt`;
 const AOBLUR = /* glsl */`
 precision highp float; varying vec2 vUv; uniform sampler2D tA; uniform vec2 uD;
 void main(){ vec2 c=texture2D(tA,vUv).rg; float s=c.r,w=1.; for(int i=1;i<=3;i++){ for(int k=-1;k<=1;k+=2){ vec2 q=texture2D(tA,vUv+uD*float(i*k)).rg; float g=exp(-abs(q.g-c.g)/(c.g*.02+.03))*(1.-float(i)*.18); s+=q.r*g; w+=g; } } gl_FragColor=vec4(s/w,c.g,0.,1.); }`;

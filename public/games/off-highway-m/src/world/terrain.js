@@ -25,6 +25,7 @@ const float SC[${LAYERS}]=float[](1.9,2.6,2.8,2.4,3.0,3.2,1.7,3.05,2.6,3.05);
 const float SMOOTHK[${LAYERS}]=float[](.7,.7,.7,.75,.6,.5,.55,.65,.5,.65);
 `;
 const FRAG_COL = /* glsl */`
+if(cutAt(vXZ)) discard;
 vec2 lu=(vXZ-vec2(${X0}.,${Z0}.))/${SIZE}.; vec2 dX=dFdx(vXZ),dY=dFdy(vXZ); float px=max(length(dX),length(dY));
 float n1=vnoise(vXZ*.9),n2=vnoise(vXZ*.13+7.),n3=vnoise(vXZ*.021+3.),n4=vnoise(vXZ*3.7);
 vec2 wob=(vec2(vnoise(vXZ*.8+31.),vnoise(vXZ*.8+57.))-.5)*1.5+(vec2(vnoise(vXZ*3.1+11.),vnoise(vXZ*3.1+77.))-.5)*.7;
