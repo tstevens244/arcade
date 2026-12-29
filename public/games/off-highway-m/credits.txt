@@ -1,0 +1,13 @@
+The farm, the people and the stories here are made up.
+
+Built with Claude.
+
+Surfaces and some of the furniture come from Poly Haven and ambientCG.
+The people are made with MakeHuman, and many of their movements come from Quaternius.
+Recorded sounds are by Kenney, by authors on OpenGameArt, and by Freesound authors through the FSD50K collection. The rest, and all of the music, was made for this game.
+All of these are free of rights (CC0). Thank you to everyone who gives work away like that.
+
+Drawn with three.js (MIT licence). Things fall, roll and collide with Rapier (Apache 2.0 licence).
+The full licence texts are in vendor/LICENSES.txt.
+
+Lettering: Oswald, Caveat, Covered By Your Grace, Patrick Hand and Rye (SIL Open Font License), Rock Salt and Special Elite (Apache 2.0 licence). The full licence texts are in assets/fonts/LICENSES.txt.

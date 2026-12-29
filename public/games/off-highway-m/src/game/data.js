@@ -7,7 +7,7 @@ export const ITEMS = {
   lever: { n: 'Lever-action rifle', m: 'lever', t: 'gun', h: 'lever', eq: 1, d: 'Older than the house it was locked in.', gun: { dmg: 68, n: 1, spread: .0028, rate: .78, mag: 7, load: .50, one: 1, ammo: 'ammo3030', snd: 'rifle', far: 260, loud: 300, act: 'lever', v: 1 } },
   revolver: { n: 'Single-action revolver', m: 'revolver', t: 'gun', h: 'revolver', eq: 1, d: 'Six slow, heavy shots.', gun: { dmg: 46, n: 1, spread: .009, rate: .52, mag: 6, load: .42, one: 1, ammo: 'ammo45', snd: 'pistol', far: 90, loud: 230, act: 'cock', v: .9 } },
   boltgun: { n: 'Bolt-action rifle and scope', m: 'boltgun', t: 'gun', h: 'boltgun', eq: 1, d: 'Virgil\'s deer rifle, back where it belongs.', gun: { dmg: 118, n: 1, spread: .0006, rate: 1.35, mag: 4, load: 2.6, ammo: 'ammo308', snd: 'big', far: 480, loud: 340, act: 'bolt', v: 1.15 } },
-  bow: { n: 'Recurve bow', m: 'bow', t: 'bow', h: 'bow', eq: 1, d: 'Makes no more noise than a breath. Hold to draw.', gun: { dmg: 92, n: 1, spread: .002, rate: .9, mag: 1, load: .7, ammo: 'arrow', snd: 'bow', far: 70, loud: 14, v: .1 } },
+  bow: { n: 'Recurve bow', m: 'bow', t: 'bow', h: 'bow', eq: 1, d: 'Makes no more noise than a breath. Hold to draw.', gun: { dmg: 97, n: 1, spread: .002, rate: .9, mag: 1, load: .7, ammo: 'arrow', snd: 'bow', far: 70, loud: 14, v: .1 } },
   // tools
   shovel: { n: 'Shovel', m: 'shovel', t: 'tool', h: 'shovel', eq: 1, d: 'Digs where something is buried.', hit: { dmg: 24, r: 2.25, len: .85, kind: 'chop' } },
   axe: { n: 'Axe', m: 'axe', t: 'tool', h: 'axe', eq: 1, d: 'For fallen logs, and arguments.', hit: { dmg: 46, r: 1.7, len: .8, kind: 'chop' } },
@@ -94,7 +94,7 @@ export const NOTES = {
   scare: { t: 'Pinned to the scarecrow', f: 'kid', s: '', x: 'My name is Gary. I do not like the field at night. Please stop turning around.' },
   fort: { t: 'Sign on the hay fort', f: 'kid', s: '', x: 'FORT M\nNO GROWNUPS\nNO COWS\nPASSWORD: (it is "password")' },
   fortlog: { t: 'Fort M log book', f: 'kid', s: '', x: 'MEMBERS: me. Biscuit (cat).\n\nDay 1. Built fort. 41 bales.\nDay 2. Found a mouse. Mouse is now a member.\nDay 3. Biscuit and the mouse had a meeting. The mouse is not a member anymore.\nDay 4. Grandma says supper is not optional.\nDay 5. Fort is now a secret again. Do not tell the cows.' },
-  track: { t: 'Board at the RC track', f: 'kid', s: 'Roy', x: 'OFFICIAL SPEEDWAY\n\n1. Me ........ 0:46\n2. Mr. V ..... 0:41\n3. ? ......... 0:36\n\n(3 is not a person. It only shows up at night. I am not kidding.)' },
+  track: { t: 'Board at the RC track', f: 'kid', s: 'Roy', x: 'OFFICIAL SPEEDWAY\n\n1. ? ......... 0:36\n2. Mr. V ..... 0:41\n3. Me ........ 0:46\n\n(1 is not a person. It only shows up at night. I am not kidding.)' },
   freezer: { t: 'On a foil package', f: 'hand', s: 'Opal', x: 'NOT PIE.\n\n(It is pie.)' },
   eartag: { t: 'Ear tag No. 47', f: 'type', s: '', x: 'No. 47\nNIGHT MANAGER' },
   camera_big: { t: 'Trail camera, 3:12 a.m.', f: 'type', s: '', x: 'Eleven pictures of a raccoon.\n\nThe twelfth is mostly dark. There is a shape in it, a long way taller than the fence, holding what looks like an apple.' },
