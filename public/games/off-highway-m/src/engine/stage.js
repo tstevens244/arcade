@@ -30,7 +30,7 @@ export class Stage {
     this.place(); const S = this.sky, W = this.wx, s = this.sunUp, m = this.moonUp, U = S.domeU; S.sun.copy(s); S.moon.copy(m);
     const day = sm(-.14, .06, s.y), lit = (1 - Math.cos(this.moonPhase * 2 * Math.PI)) / 2;           // share of the moon that is lit
     S.cover = W.cover; S.storm = W.storm; S.over = sm(.72, 1, W.cover) * .8 * (.6 + .4 * W.storm); S.mie = lerp(1.6, 3.4, Math.min(1, W.haze * .5 + W.fog * .4)); S.wind[0] = 3 + 16 * W.wind; S.wind[1] = 1.5 + 5 * W.wind;
-    const moonE = .055 * lit * lit; U.uMoonE.value = moonE * (1 - .9 * sm(-.05, .1, s.y)); U.uStars.value = (1 - sm(-.22, -.07, s.y)) * (1 - S.over); U.uOver.value = S.over; U.uFlash.value = this.flash;
+    const moonE = .064 * lit * lit; U.uMoonE.value = moonE * (1 - .9 * sm(-.05, .1, s.y)); U.uStars.value = (1 - sm(-.22, -.07, s.y)) * (1 - S.over); const St = S.stars; St.turn(this.hour, this.day, U.uStarM.value); St.u.uK.value = U.uStars.value; St.u.uT.value = G.uTime.value; St.u.uPx.value = Math.max(1, this.post.h / 1000); St.mesh.visible = U.uStars.value > .01; U.uOver.value = S.over; U.uFlash.value = this.flash;
     const sc = S.sunColor(s, SUN_E), mc = S.sunColor(m, moonE), sunOn = sm(-.012, .035, s.y), moonOn = (1 - sm(-.10, -.02, s.y)) * sm(.01, .09, m.y);
     const veil = lerp(1, .035, sm(.62, 1, W.cover)); const sunLit = sunOn > .002, d = sunLit ? s : m, col = sunLit ? sc : mc, k = (sunLit ? sunOn : moonOn) * veil;
     this.sun.position.copy(d); if (d.y < .035) { this.sun.position.y = .035; this.sun.position.normalize(); } this.sun.color.setRGB(col[0], col[1], col[2]); this.sun.intensity = k; this.sun.visible = true;
@@ -39,18 +39,20 @@ export class Stage {
     } else { G.uSunDir.value.copy(this.sun.position); G.uSunCol.value.setRGB(col[0] * k, col[1] * k, col[2] * k); }
     // light of the whole sky on flat ground, from fitted curves of the same sky model
     const el = Math.max(-.2, s.y), dayE = SUN_E * (.0205 * sm(-.12, .02, el) * sm(-.12, .02, el) + .118 * Math.pow(Math.max(0, el), .72)) * Math.PI * .34, tw = sm(-.02, .22, el);
-    const clear = [lerp(.62, .60, tw), lerp(.66, .80, tw), lerp(1.0, 1.22, tw)], grey = (sc[1] * Math.max(s.y, 0) * .30 + dayE * .7) * lerp(1, .42, W.storm), ov = sm(.45, 1, W.cover), nightE = .0021 + .0013 * S.over + moonE * Math.max(m.y, 0) * .10;
+    const clear = [lerp(.62, .60, tw), lerp(.66, .80, tw), lerp(1.0, 1.22, tw)], grey = (sc[1] * Math.max(s.y, 0) * .30 + dayE * .7) * lerp(1, .42, W.storm), ov = sm(.45, 1, W.cover), nightE = .0095 + .0010 * S.over + moonE * Math.max(m.y, 0) * .10;
     const A = G.uAmbAvg.value; A.setRGB(...[0, 1, 2].map(i => (lerp(dayE * clear[i], grey * [.97, 1, 1.05][i], ov) + nightE * [.62, .80, 1.2][i]) / 1)); if (Fl) { A.r += .30 * Fl; A.g += .36 * Fl; A.b += .55 * Fl; } this.ambDay = dayE;
     const g = this.c; g.setRGB((G.uSunCol.value.r * d.y + A.r) * .115 / Math.PI, (G.uSunCol.value.g * d.y + A.g) * .105 / Math.PI, (G.uSunCol.value.b * d.y + A.b) * .070 / Math.PI);
-    U.uGround.value.copy(g); S.pView.u.uGrey.value.setRGB(A.r / Math.PI * 1.05, A.g / Math.PI * 1.05, A.b / Math.PI * 1.05);
+    U.uGround.value.copy(g); S.pView.u.uGrey.value.setRGB(A.r, A.g, A.b).multiplyScalar(lerp(.36, 1, day) * 1.05 / Math.PI);
     const C = S.pCl.u; C.uSunC.value.setRGB(col[0] * (sunLit ? sunOn : moonOn), col[1] * (sunLit ? sunOn : moonOn), col[2] * (sunLit ? sunOn : moonOn)); C.uAmbTop.value.setRGB(A.r, A.g, A.b).multiplyScalar(.55); C.uAmbLow.value.setRGB(A.r + g.r * 3, A.g + g.g * 3, A.b + g.b * 3).multiplyScalar(.30); C.uTall.value = .45 * (1 - S.over);
     // air
     const morn = sm(4, 6.2, this.hour) * (1 - sm(8.2, 10.4, this.hour)), eve = sm(18.6, 20.5, this.hour) + (1 - sm(0, 5, this.hour)); const mist = W.fog * Math.min(1, morn + eve * .45 + W.rain * .25) + sm(.7, 1, W.fog) * .5;
     G.uFogA.value.set(.00010 * W.haze + .00055 * W.rain + .0011 * sm(.55, 1, W.fog) * Math.min(1, morn + .4), 1 / 700, -20, 2.6 + 2 * W.haze); G.uFogB.value.set(.024 * mist * mist, 1 / 6.5, -13.5, .55); G.uMistCol.value.setRGB(A.r, A.g, A.b).multiplyScalar(.26);
     this.post.look.shaftDen = .00012 + .0010 * Math.min(1, morn + eve * .3) * (.35 + W.fog) + .0004 * W.haze; this.post.look.shaft = sm(.02, .06, d.y) * (sunLit ? 1 : .6);
     G.uNight.value = 1 - day; G.uWeather.value.set(W.wet, W.puddle, W.frost, this.fall); this.day_ = day;
+    // starlight is too little to walk by, so a night without a moon gets some help: on the land and on things, not in the sky
+    const help = (1 - day) * (1 + 1.8 * S.over) * (1 - .55 * Math.min(1, mc[1] * moonOn * veil * 30)); A.r += .0130 * help; A.g += .0170 * help; A.b += .0255 * help; U.uFill.value = .013 * help;
     // the eye opens up at night, but never all the way
-    const L = this.post.look; L.lo = lerp(-7, -4.2, sm(-.05, .08, s.y)); L.hi = 5; L.key = lerp(.066, .135, sm(-.13, .06, s.y)); L.tint.setRGB(lerp(.86, 1.02, day), lerp(.95, 1, day), lerp(1.12, .97, day)); L.sat = lerp(.86, 1.22, day); L.con = lerp(this.con ?? 1.22, 1.16, this.indoor); L.key *= 1 + .10 * this.indoor; L.lo = lerp(L.lo, -6.8, this.indoor * .8);
+    const L = this.post.look; L.lo = lerp(-7.6, -4.2, sm(-.05, .08, s.y)); L.hi = 5; L.key = lerp(.066, .135, sm(-.13, .06, s.y)); L.tint.setRGB(lerp(.86, 1.02, day), lerp(.95, 1, day), lerp(1.12, .97, day)); L.sat = lerp(.86, 1.22, day); L.con = lerp(this.con ?? 1.22, 1.16, this.indoor); L.key *= 1 + .10 * this.indoor; L.lo = lerp(L.lo, -6.8, this.indoor * .8);
   }
   frame(dt, t) {
     const r = this.r, cam = this.cam; r.info.reset(); G.uTime.value = t; G.uWind.value.z = this.wx.wind; G.uWind.value.w += dt * (1.2 + 5 * this.wx.wind); const wl = Math.hypot(this.sky.wind[0], this.sky.wind[1]); G.uWind.value.x = this.sky.wind[0] / wl; G.uWind.value.y = this.sky.wind[1] / wl;
