@@ -48,7 +48,7 @@ export class Stage {
     this.post.look.shaftDen = .00012 + .0010 * Math.min(1, morn + eve * .3) * (.35 + W.fog) + .0004 * W.haze; this.post.look.shaft = sm(.02, .06, d.y) * (sunLit ? 1 : .6);
     G.uNight.value = 1 - day; G.uWeather.value.set(W.wet, W.puddle, W.frost, this.fall); this.day_ = day;
     // the eye opens up at night, but never all the way
-    const L = this.post.look; L.lo = lerp(-6.6, -4.2, day); L.hi = 5; L.key = lerp(.06, .135, sm(-.10, .16, s.y)); L.tint.setRGB(lerp(.86, 1.02, day), lerp(.95, 1, day), lerp(1.12, .97, day)); L.sat = lerp(.86, 1.22, day); L.con = lerp(this.con ?? 1.22, 1.16, this.indoor); L.key *= 1 + .10 * this.indoor; L.lo = lerp(L.lo, -6.8, this.indoor * .8);
+    const L = this.post.look; L.lo = lerp(-7, -4.2, sm(-.05, .08, s.y)); L.hi = 5; L.key = lerp(.066, .135, sm(-.13, .06, s.y)); L.tint.setRGB(lerp(.86, 1.02, day), lerp(.95, 1, day), lerp(1.12, .97, day)); L.sat = lerp(.86, 1.22, day); L.con = lerp(this.con ?? 1.22, 1.16, this.indoor); L.key *= 1 + .10 * this.indoor; L.lo = lerp(L.lo, -6.8, this.indoor * .8);
   }
   frame(dt, t) {
     const r = this.r, cam = this.cam; r.info.reset(); G.uTime.value = t; G.uWind.value.z = this.wx.wind; G.uWind.value.w += dt * (1.2 + 5 * this.wx.wind); const wl = Math.hypot(this.sky.wind[0], this.sky.wind[1]); G.uWind.value.x = this.sky.wind[0] / wl; G.uWind.value.y = this.sky.wind[1] / wl;

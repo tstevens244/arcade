@@ -31,6 +31,8 @@ export class Physics {
   addGate(g) {
     const body = this.w.createRigidBody(R.RigidBodyDesc.kinematicPositionBased()), sync = () => { g.g.getWorldPosition(v3); g.g.getWorldQuaternion(q4); body.setTranslation(v3, true); body.setRotation(q4, true); }; const k = this.w.createCollider(R.ColliderDesc.cuboid(g.len / 2, .6, .05).setTranslation(g.len / 2, .7, 0).setCollisionGroups(grp(GR.door)), body); this.info.set(k.handle, { kind: 'gate', g }); g.body = body; const old = g.onMove; g.onMove = x => { sync(); old && old(x); }; sync();
   }
+  // a piece of a building that is no longer in the way
+  dropPart(p) { const b = p.body; if (!b) return; for (let i = b.numColliders() - 1; i >= 0; i--) this.info.delete(b.collider(i).handle); this.w.removeRigidBody(b); p.body = null; p.onMove = null; }
   remove(col) { if (!col) return; this.info.delete(col.handle); this.w.removeCollider(col, true); }
   // ---- ground and trunks near the things that move: spots is a list of [x, z, ground reach, tree reach]
   near(spots, dt) {

@@ -9,7 +9,7 @@ const V = THREE.Vector3, v = new V(), rnd = (a = 1, b) => b === undefined ? Math
 const N = 900, D = 2400;
 const LIT = /* glsl */`
 uniform int uLampN; uniform vec4 uLamps[ ${LAMPS * LAMP_VECS} ];
-vec3 lampSum(vec3 p){ vec3 c=vec3(0.); for(int i=0;i<uLampN;i++){ int k=i*${LAMP_VECS}; vec4 a=uLamps[k]; vec3 L=a.xyz-p; float d2=dot(L,L); if(d2<a.w*a.w){ vec4 s=uLamps[k+2]; float e=d2/(a.w*a.w); e=clamp(1.-e*e,0.,1.); float t=e*e/(d2+.25); if(s.w>-1.5) t*=smoothstep(s.w,mix(s.w,1.,.45),dot(-normalize(L),s.xyz)); c+=uLamps[k+1].rgb*t; } } return c; }
+vec3 lampSum(vec3 p){ vec3 c=vec3(0.); for(int i=0;i<uLampN;i++){ int k=i*${LAMP_VECS}; vec4 a=uLamps[k]; vec3 L=a.xyz-p; float d2=dot(L,L); if(d2<a.w*a.w){ vec4 s=uLamps[k+2]; float e=d2/(a.w*a.w); e=clamp(1.-e*e,0.,1.); float t=e*e/(d2+.25); if(s.w>-1.5) t*=coneAt(dot(-normalize(L),s.xyz),s.w); c+=uLamps[k+1].rgb*t; } } return c; }
 float cloudAt(vec3 wp){ vec2 o=uSunDir.xz/max(uSunDir.y,.12)*(400.-wp.y); return textureLod(uCloudTex,(wp.xz+o)*uCloudMap.xy+uCloudMap.zw,0.).r; }
 float woodAt(vec3 wp){ return textureLod(uShadeTex,wp.xz*uLand.xy+uLand.zw,0.).r; }`;
 const BLEND = { transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor };

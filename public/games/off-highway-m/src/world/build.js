@@ -55,6 +55,8 @@ void main(){
   vec3 tr,ad; airBetween(vRel,tr,ad); gl_FragColor=vec4(col*tr+ad*a,a);
 }`, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneMinusSrcAlphaFactor });
 }
+// where the loose pieces of the old house end up: sideways, down, sideways, and how they lie
+const REST = { weak0: [-.62, 2.64, .22, 7, -12, 14], weak1: [.10, 2.60, -.42, -9, 8, 24], weak2: [-.22, 2.70, .30, 6, 9, -20], weak3: [.28, 2.52, -.15, 13, -10, 35], weak4: [.10, 2.70, .22, -5, 8, 12], fall0: [.12, 2.90, .22, 9, -7, 18], fall1: [.22, 2.78, .10, -11, 8, -16], fall2: [-.10, 2.50, .22, 8, 12, 30], fall3: [-.30, 2.22, .34, -8, 9, 22] };
 const KIND = { clear: 0, screen: 1, lamp: 2, mirror: 3, frost: 4, case: 5 };
 export function glassGeometry(list) {
   const P = [], N = [], K = [], Q = [], F = []; const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
@@ -110,11 +112,13 @@ export class Building {
   pose(p) { const e = p.t * p.t * (3 - 2 * p.t), k = p.kind; if (k === 'drawer' || k === 'slide') p.g.position.copy(p.home).addScaledVector(p.axis, p.open * e); else if (k === 'cover') p.gone = p.t > .5; else if (k === 'roll') p.g.quaternion.setFromAxisAngle(p.axis, -88 * deg * e); else if (k === 'door' || k === 'lid') p.g.quaternion.setFromAxisAngle(p.axis, (p.open || 0) * deg * e); p.g.updateMatrixWorld(true); }
   // clock hands, pendulums, fans, swings, and pieces of the old house on their way down
   alive(p, dt) {
-    const k = p.kind, T = G.uTime.value; let a; if (p.vy !== undefined) { if (p.gone) return; p.vy += 9.8 * dt; p.g.position.y -= p.vy * dt; p.g.rotation.x += p.rx * dt; p.g.rotation.z += p.rz * dt; if (p.g.position.y < p.home.y - (p.deep || 3)) p.gone = true; p.g.updateMatrixWorld(true); return; }
+    const k = p.kind, T = G.uTime.value; let a; if (p.vy !== undefined) { if (p.down) return; p.vy += 9.8 * dt; p.g.position.y -= p.vy * dt; p.g.rotation.x += p.rx * dt; p.g.rotation.z += p.rz * dt; if (p.g.position.y < p.home.y - p.deep) this.rest(p); p.g.updateMatrixWorld(true); return; }
     if (k === 'hand') { const h = p.still ? p.still[0] + p.still[1] / 60 : Building.hour; a = -(/_h$/.test(p.name) ? h / 12 : h % 1) * Math.PI * 2; } else if (k === 'pend') a = p.still ? 0 : p.wind ? Math.sin(T * 2.35 + (p.name.charCodeAt(5) || 0) * 1.7) * p.open * deg * (p.push || 0) + Math.sin(T * .31) * p.open * .4 * deg * G.uWind.value.z : Math.sin(T * Math.PI) * p.open * deg; else if (k === 'spin') { p.v = (p.v || 0) + ((p.on ? 13 : 0) - (p.v || 0)) * Math.min(1, dt * .7); a = p.a = (p.a || 0) + p.v * dt; if (p.v < .01) return; } else return;
     if (p.wind) p.push = Math.max(G.uWind.value.z * 1.3, (p.push || 0) - dt * .12); p.g.quaternion.setFromAxisAngle(p.axis, a); p.g.updateMatrixWorld(true);
   }
-  drop(p, deep = 3) { p.vy = .5; p.deep = deep; p.rx = Math.random() * 3 - 1.5; p.rz = Math.random() * 3 - 1.5; }
+  drop(p) { const e = REST[p.name] || [0, 2.7, 0, 8, 0]; p.vy = .5; p.deep = e[1]; p.rx = (e[3] * deg) * 1.4 + Math.random() - .5; p.rz = (e[4] * deg) * 1.4 + Math.random() - .5; }
+  // lying where it fell, for good
+  rest(p) { const e = REST[p.name] || [0, 2.7, 0, 8, 0], first = !p.down; p.down = 1; p.vy = 0; p.g.position.set(p.home.x + e[0], p.home.y - e[1], p.home.z + e[2]); p.g.rotation.set(e[3] * deg, (e[5] || 0) * deg, e[4] * deg); p.g.updateMatrixWorld(true); if (first && p.onRest) p.onRest(p); }
 }
 
 // All the buildings together: which one's light is in use, what is near enough to show, and which lamps are lit.

@@ -16,6 +16,7 @@ uniform vec3 uSunDir, uSunCol, uAmbAvg, uMistCol, uCam;
 uniform vec4 uFogA, uFogB, uCloudMap, uLand, uWeather, uWind, uPlayer;
 uniform vec4 uVolA, uVolB, uVolC, uVolD;
 uniform sampler2D uSkyTex, uCloudTex, uShadeTex;
+float coneAt(float c,float w){ float q=clamp((c-w)/(1.-w),0.,1.); return q*q*(3.-2.*q)*(.20+.80*q*q*q*q); } // a beam: a bright middle and a soft spill round it
 float hash12(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 uniform vec4 uCuts[ 24 ]; uniform int uCutN;
 bool cutAt(vec2 p){ for(int i=0;i<uCutN;i++){ vec4 a=uCuts[i*2],b=uCuts[i*2+1]; vec2 q=p-a.xy; q=vec2(a.z*q.x-a.w*q.y,a.w*q.x+a.z*q.y); if(abs(q.x)<b.x&&abs(q.y)<b.y) return true; } return false; }
@@ -159,7 +160,7 @@ for ( int i = 0; i < uLampN; i ++ ) {
     if ( all( greaterThan( q, m0.xyz ) ) && all( lessThan( q, m1.xyz ) ) ) {
       float d = sqrt( d2 ); vec3 l = Lw / max( d, 1e-3 ); float e = d2 / ( a.w * a.w ); e = saturate( 1. - e * e );
       float att = e * e / ( d2 + .04 ); vec4 sp = uLamps[ k + 2 ];
-      if ( sp.w > -1.5 ) { float c = dot( - l, sp.xyz ); att *= smoothstep( sp.w, mix( sp.w, 1., .45 ), c ); }
+      if ( sp.w > -1.5 ) { float c = dot( - l, sp.xyz ); att *= coneAt( c, sp.w ); }
       if ( att > 1e-6 ) {
         directLight.direction = ( viewMatrix * vec4( l, 0. ) ).xyz; directLight.color = uLamps[ k + 1 ].rgb * att; directLight.visible = true;
         RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );
