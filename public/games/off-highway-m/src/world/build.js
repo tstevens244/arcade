@@ -81,8 +81,8 @@ export class Kit {
   }
   make(o) { return o.prop ? kitMaterial(this.tex.c, this.tex.d, new Float32Array(1), o) : kitMaterial(this.tex.a, this.tex.b, this.metal, o); }
 }
-let nLamp = 0;
 export class Building {
+  static hour = 9;
   static async load(url, kit) { const b = new Building(); Object.assign(b, parse(await unzip(url))); b.kit = kit; return b; }
   place(x, y, z, ry = 0, o = {}) {
     const m = this.meta, root = this.root = new THREE.Group(); root.position.set(x, y, z); root.rotation.y = ry * deg; root.updateMatrixWorld(true); this.opt = o; this.name = m.name; this.ry = ry * deg; this.glow = { value: new Float32Array(24) }; this.parts = {}; this.small = []; this.inside = []; const k = this.kit, G_ = this.glow;
@@ -93,6 +93,7 @@ export class Building {
       if (node) { const h = new THREE.Vector3(e.s, e.s, e.s), P = mesh.geometry.attributes.position; const bb = new THREE.Box3(), t = new THREE.Vector3(); for (let i = 0; i < e.v; i++) bb.expandByPoint(t.fromBufferAttribute(P, i).multiplyScalar(e.s).add(mesh.position)); node.box.union(bb); }
       if (sm_) this.small.push(mesh); else if (!out && !node) this.inside.push(mesh);
     }
+    this.live = Object.values(this.parts).filter(p => /hand|pend|spin|weak|fall/.test(p.kind)); for (const n in this.parts) { const p = this.parts[n]; p.t0 = p.t = p.to = +p.ajar || 0; if (p.t) { p.dirty = 1; this.pose(p); } }
     this.lamps = m.lamps.map((l, i) => ({ ...l, i, on: l.on ? 1 : 0, now: l.on ? 1 : 0, pos: new THREE.Vector3().fromArray(l.p).applyMatrix4(root.matrixWorld), b: this })); this.rooms = m.rooms.map(r => ({ ...r })); this.inv = root.matrixWorld.clone().invert();
     this.far = { value: new THREE.Vector2(0, 0) }; const gm = glassMaterial(this.far); this.glass = []; const by = {}; for (const g of m.glass) (by[g[1]] ||= []).push(g); for (const [n, l] of Object.entries(by)) { const g = new THREE.Mesh(glassGeometry(l), gm); g.matrixAutoUpdate = false; g.renderOrder = 5; g.onNode = n ? this.parts[n].g : root; this.glass.push(g); }
     if (m.vol) { const v = m.vol; this.vol = { t: volTex(new Uint8Array(this.buf, this.o + v.d, v.n[0] * v.n[1] * v.n[2] * 4), v.n, THREE.RGBAFormat), m: volTex(new Uint8Array(this.buf, this.o + v.m, v.n[0] * v.n[1] * v.n[2]), v.n, THREE.RedFormat), o: v.o, s: v.s }; }
@@ -101,11 +102,19 @@ export class Building {
   local(p, t = new THREE.Vector3()) { return t.copy(p).applyMatrix4(this.inv); }
   roomAt(p) { const q = this.local(p); let best = null, bv = 1e9; for (const r of this.rooms) if (q.x > r.a[0] && q.y > r.a[1] - .1 && q.z > r.a[2] && q.x < r.b[0] && q.y < r.b[1] && q.z < r.b[2]) { const v = (r.b[0] - r.a[0]) * (r.b[1] - r.a[1]) * (r.b[2] - r.a[2]); if (v < bv) { bv = v; best = r; } } return best; }
   // the parts that move
-  step(dt) {
-    for (const n in this.parts) { const p = this.parts[n]; if (p.t === p.to && !p.dirty) continue; const v = p.kind === 'drawer' ? 5 : 2.6; p.t += Math.max(-dt * v, Math.min(dt * v, p.to - p.t)); p.dirty = 0; this.pose(p); if (p.onMove) p.onMove(p); }
+  step(dt, near = true) {
+    for (const p of this.live) if (near || p.vy !== undefined) this.alive(p, dt);
+    for (const n in this.parts) { const p = this.parts[n]; if (p.t === p.to && !p.dirty) continue; const v = p.kind === 'drawer' ? 5 : p.kind === 'slide' ? .62 : p.kind === 'roll' ? .55 : p.lock && /safe/.test(p.lock) ? 1.1 : p.speed || 2.6; p.t += Math.max(-dt * v, Math.min(dt * v, p.to - p.t)); p.dirty = 0; this.pose(p); if (p.onMove) p.onMove(p); }
     for (const l of this.lamps) { const w = l.on ? 1 : 0; l.now += (w - l.now) * Math.min(1, dt * 14); if (Math.abs(w - l.now) < .004) l.now = w; this.glow.value[l.i] = l.now * (l.shine ?? 3.2) * (l.fl ?? 1); }
   }
-  pose(p) { const e = p.t * p.t * (3 - 2 * p.t); if (p.kind === 'drawer') p.g.position.copy(p.home).addScaledVector(p.axis, p.open * e); else if (p.axis) p.g.quaternion.setFromAxisAngle(p.axis, (p.open || 0) * deg * e); p.g.updateMatrixWorld(true); }
+  pose(p) { const e = p.t * p.t * (3 - 2 * p.t), k = p.kind; if (k === 'drawer' || k === 'slide') p.g.position.copy(p.home).addScaledVector(p.axis, p.open * e); else if (k === 'cover') p.gone = p.t > .5; else if (k === 'roll') p.g.quaternion.setFromAxisAngle(p.axis, -88 * deg * e); else if (k === 'door' || k === 'lid') p.g.quaternion.setFromAxisAngle(p.axis, (p.open || 0) * deg * e); p.g.updateMatrixWorld(true); }
+  // clock hands, pendulums, fans, swings, and pieces of the old house on their way down
+  alive(p, dt) {
+    const k = p.kind, T = G.uTime.value; let a; if (p.vy !== undefined) { if (p.gone) return; p.vy += 9.8 * dt; p.g.position.y -= p.vy * dt; p.g.rotation.x += p.rx * dt; p.g.rotation.z += p.rz * dt; if (p.g.position.y < p.home.y - (p.deep || 3)) p.gone = true; p.g.updateMatrixWorld(true); return; }
+    if (k === 'hand') { const h = p.still ? p.still[0] + p.still[1] / 60 : Building.hour; a = -(/_h$/.test(p.name) ? h / 12 : h % 1) * Math.PI * 2; } else if (k === 'pend') a = p.still ? 0 : p.wind ? Math.sin(T * 2.35 + (p.name.charCodeAt(5) || 0) * 1.7) * p.open * deg * (p.push || 0) + Math.sin(T * .31) * p.open * .4 * deg * G.uWind.value.z : Math.sin(T * Math.PI) * p.open * deg; else if (k === 'spin') { p.v = (p.v || 0) + ((p.on ? 13 : 0) - (p.v || 0)) * Math.min(1, dt * .7); a = p.a = (p.a || 0) + p.v * dt; if (p.v < .01) return; } else return;
+    if (p.wind) p.push = Math.max(G.uWind.value.z * 1.3, (p.push || 0) - dt * .12); p.g.quaternion.setFromAxisAngle(p.axis, a); p.g.updateMatrixWorld(true);
+  }
+  drop(p, deep = 3) { p.vy = .5; p.deep = deep; p.rx = Math.random() * 3 - 1.5; p.rz = Math.random() * 3 - 1.5; }
 }
 
 // All the buildings together: which one's light is in use, what is near enough to show, and which lamps are lit.
@@ -114,7 +123,7 @@ export class Buildings {
   add(b) { this.list.push(b); this.s.scene.add(b.root); for (const g of b.glass) this.s.late.add(g); return b; }
   update(cam, dt) {
     const c = G.uCam.value; let best = null, bd = 1e9;
-    for (const b of this.list) { const d = Math.max(0, c.distanceTo(b.centre) - b.rad); b.d = d; if (d < bd) { bd = d; best = b; } b.step(dt); const open = b.opt.open, near = d < (open ? 160 : 34), sm = d < 24; for (const m of b.inside) m.visible = near; for (const m of b.small) m.visible = sm; for (const n in b.parts) { const p = b.parts[n]; p.g.visible = p.kind === 'door' && !p.small ? true : sm; }
+    for (const b of this.list) { const d = Math.max(0, c.distanceTo(b.centre) - b.rad); b.d = d; if (d < bd) { bd = d; best = b; } b.step(dt, d < 60); const open = b.opt.open, near = d < (open ? 160 : 34), sm = d < 24; for (const m of b.inside) m.visible = near; for (const m of b.small) m.visible = sm; for (const n in b.parts) { const p = b.parts[n]; p.g.visible = p.gone ? false : /door|slide|roll|weak|fall/.test(p.kind) && !p.small ? true : sm; }
       b.far.value.set(near ? 0 : 1, b.lamps.some(l => l.on) ? 1 : 0); for (const g of b.glass) { g.visible = d < 420; g.matrix.copy(g.onNode.matrixWorld); g.matrixWorldNeedsUpdate = true; } }
     this.near = best; let n = 0; const U = G.uCuts.value; for (const b of this.list) if (b.d < 60 && b.meta.cuts) for (const r of b.meta.cuts) if (n < 12) { const q = this.v.set((r[0] + r[2]) / 2, 0, (r[1] + r[3]) / 2).applyMatrix4(b.root.matrixWorld); U[n * 2].set(q.x, q.z, Math.cos(b.ry), Math.sin(b.ry)); U[n * 2 + 1].set((r[2] - r[0]) / 2, (r[3] - r[1]) / 2, 0, 0); n++; } G.uCutN.value = n;
     const V = best && best.vol && bd < 40 ? best.vol : null; if (V) { const o = best.root.position, cs = Math.cos(best.ry), sn = Math.sin(best.ry); G.uVol.value = V.t; G.uVolM.value = V.m; G.uVolA.value.set(o.x, o.y, o.z, best.opt.open ? .03 : .0024); G.uVolB.value.set(V.o[0], V.o[1], V.o[2], cs); G.uVolC.value.set(1 / V.s[0], 1 / V.s[1], 1 / V.s[2], sn); } else G.uVolA.value.w = 0;
