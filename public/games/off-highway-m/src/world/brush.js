@@ -8,6 +8,8 @@ import { X0, Z0, SIZE } from './land.js';
 
 const COMMON = /* glsl */`
 uniform sampler2D tW0,tW1,uShadeTex; uniform vec3 uEye2; uniform vec4 uWind,uPlayer; uniform float uTime2; uniform vec4 uB;
+uniform vec4 uCuts[ 24 ]; uniform int uCutN;
+bool cutV(vec2 p){ for(int i=0;i<uCutN;i++){ vec4 a=uCuts[i*2],b=uCuts[i*2+1]; vec2 q=p-a.xy; q=vec2(a.z*q.x-a.w*q.y,a.w*q.x+a.z*q.y); if(abs(q.x)<b.x+.15&&abs(q.y)<b.y+.15) return true; } return false; }
 attribute vec4 aSpot; varying vec4 vK; varying vec2 vTuv; varying float vSh;
 float h12v(vec2 p){ vec3 q=fract(vec3(p.xyx)*.1031); q+=dot(q,q.yzx+33.33); return fract((q.x+q.y)*q.z); }
 float vnv(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h12v(i),h12v(i+vec2(1,0)),f.x),mix(h12v(i+vec2(0,1)),h12v(i+vec2(1,1)),f.x),f.y); }
@@ -18,14 +20,14 @@ float dist=distance(uEye2.xz,xz); float fade=1.-smoothstep(uB.y*.72,uB.y,dist+id
 `;
 const WEED = SPOT + /* glsl */`
 float open_=w0.z*(.35+.65*smoothstep(.35,.7,vnv(xz*.09)))+w0.y*.045*smoothstep(.6,.8,vnv(xz*.16)); float wood_=w0.w*(.30+.55*smoothstep(.5,.75,vnv(xz*.07+3.)));
-bool br=id2<wood_/(wood_+open_+1e-4); float keep=step(h12v(xz*3.7+1.),(open_+wood_)*uB.z); float hgt=(br?mix(.55,1.55,id*id):mix(.45,1.15,id))*keep*mix(.2,1.,fade)*step(.02,fade);
+bool br=id2<wood_/(wood_+open_+1e-4); float keep=step(h12v(xz*3.7+1.),(open_+wood_)*uB.z); float hgt=(br?mix(.55,1.55,id*id):mix(.45,1.15,id))*keep*mix(.2,1.,fade)*step(.02,fade); if(cutV(xz)) hgt=0.;
 float az=id*37.7+position.z*1.5708; vec2 d=vec2(cos(az),sin(az)); vec3 base=vec3(xz.x,landY(xz)-.05,xz.y); float t=position.y; vec3 p=base+vec3(d.x,0.,d.y)*position.x*hgt*(br?.62:.58)+vec3(0.,t*hgt,0.);
 float gust=vnv(xz*.055-uWind.xy*uWind.w*.22); p.xz+=uWind.xy*(gust*.5+sin(uTime2*2.4+id*40.)*.06)*uWind.z*t*t*hgt*.8; vec2 pd=xz-uPlayer.xz; float pl=length(pd); float ps=(1.-smoothstep(uPlayer.w*.5,uPlayer.w*1.5,pl))*step(abs(base.y-uPlayer.y),1.2); p.xz+=pd/max(pl,.05)*ps*t*hgt*.6; p.y-=ps*t*hgt*.4;
 vec2 pic=vec2(position.x*.49+.5,.995-t*.99); if(fract(id*91.)>.5) pic.x=1.-pic.x; float pk=floor(fract(id*57.3+id2*9.1)*4.); if(!br&&id2>.62) pk=2.+floor(fract(id*33.)*2.); vTuv=(vec2(mod(pk,2.),floor(pk*.5))+pic)*.5; vK=vec4(br?8.:9.,id2,t,fade); if(hgt<=0.) p=vec3(0.,-9999.,0.);
 vec3 transformed=p-vec3(cell.x,modelMatrix[3].y,cell.y); vec3 objectNormal=normalize(vec3(d.y*.5,.9,-d.x*.5));
 `;
 const LEAF = SPOT + /* glsl */`
-float den=clamp(w0.w*1.3+sh*1.1*(w0.x+w0.y+w0.z+w1.x*.6+w1.z*.6),0.,1.)*(.35+.65*vnv(xz*1.3)); float keep=step(h12v(xz*3.7+1.),den*uB.z); float sz=mix(.028,.062,id2)*keep*step(.02,fade);
+float den=clamp(w0.w*1.3+sh*1.1*(w0.x+w0.y+w0.z+w1.x*.6+w1.z*.6),0.,1.)*(.35+.65*vnv(xz*1.3)); float keep=step(h12v(xz*3.7+1.),den*uB.z); float sz=mix(.028,.062,id2)*keep*step(.02,fade); if(cutV(xz)) sz=0.;
 float az=id*6.283; vec2 a=vec2(cos(az),sin(az)),b=vec2(-a.y,a.x); float lift=h12v(xz*9.1)*.018; vec2 q=xz+(a*position.x+b*(position.y-.5)*2.)*sz; float y=landY(q)+.006+lift*(abs(position.y-.5)*2.)+position.x*position.x*sz*(id-.3)*.6+id2*.008;
 vTuv=vec2(position.x,position.y); vK=vec4(id,id2,h12v(xz*1.7),fade); vec3 p=sz>0.?vec3(q.x,y,q.y):vec3(0.,-9999.,0.); vec3 transformed=p-vec3(cell.x,modelMatrix[3].y,cell.y); vec3 objectNormal=normalize(vec3(a.x*(id-.5)*.7,1.,a.y*(id2-.5)*.7));
 `;

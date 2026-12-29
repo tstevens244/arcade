@@ -99,7 +99,7 @@ vec4 skyShare(vec3 wp,vec3 n){
     vec3 u=(q+m*.22-uVolB.xyz)*uVolC.xyz;
     if(all(greaterThan(u,vec3(0.)))&&all(lessThan(u,vec3(1.)))){
       vec4 h=texture(uVol,u); float base=h.x*h.x; vec3 dv=(h.yzw*2.-1.)*1.5;
-      float v=max(base*max(1.+dot(dv,m),.12),.0022);
+      float v=max(base*max(1.+dot(dv,m),.12),uVolA.w);
       #ifdef INDOOR
       float in_=1.;
       #else
