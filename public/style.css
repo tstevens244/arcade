@@ -33,7 +33,9 @@ a { color: inherit; }
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
 }
 .game {
-  display: block;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
   overflow: hidden;
   border-radius: 22px;
   background: var(--board);
@@ -44,10 +46,10 @@ a { color: inherit; }
 }
 .game:hover { transform: translateY(4px); box-shadow: 0 6px 0 #b98a0c; }
 .game img { display: block; width: 100%; height: clamp(200px, 40vw, 380px); object-fit: cover; object-position: 85% 50%; }
-.game div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; padding: 20px 24px; background: #0e3d2f; }
+.game div { flex: 1; display: grid; grid-template-columns: 1fr auto; align-content: center; align-items: center; gap: 4px 20px; padding: 20px 24px; background: #0e3d2f; }
 .game h2 { font-size: 38px; }
-.game p { flex: 1 1 200px; }
 .play {
+  grid-area: 1 / 2 / span 2;
   padding: 10px 26px;
   border-radius: 999px;
   background: var(--red);
