@@ -14,7 +14,7 @@ export class Stage {
     this.scene = new THREE.Scene(); this.scene.fog = new THREE.FogExp2(0, 0); this.scene.matrixWorldAutoUpdate = true;
     this.cam = new THREE.PerspectiveCamera(68, 1, .08, 6000); this.cam.rotation.order = 'YXZ'; this.scene.add(this.cam);
     this.late = new THREE.Scene(); this.late.fog = new THREE.FogExp2(0, 0); this.sun = new Sun(q); this.scene.add(this.sun); this.sky = new Sky(r, this.scene, q); this.post = new Post(r, q);
-    this.hour = 9; this.day = 1; this.wx = { cover: .35, storm: 0, fog: .3, rain: 0, wind: .35, frost: 0, wet: 0, puddle: 0, haze: 1 }; this.envT = 0; this.moonPhase = .35; this.scaleK = 1; this.before = []; this.indoor = 0; this.flash = 0;
+    this.hour = 9; this.day = 1; this.wx = { cover: .35, storm: 0, fog: .3, rain: 0, wind: .35, frost: 0, wet: 0, puddle: 0, haze: 1 }; this.envT = 0; this.moonPhase = .35; this.scaleK = 1; this.before = []; this.indoor = 0; this.flash = 0; this.bolt = new THREE.Vector3(.4, .6, .3).normalize();
     this.sunUp = new THREE.Vector3(); this.moonUp = new THREE.Vector3(); this.tmp = new THREE.Vector3(); this.c = new THREE.Color(); this.fall = 0;
   }
   resize(w, h, dpr = 1) {
@@ -34,11 +34,13 @@ export class Stage {
     const sc = S.sunColor(s, SUN_E), mc = S.sunColor(m, moonE), sunOn = sm(-.012, .035, s.y), moonOn = (1 - sm(-.10, -.02, s.y)) * sm(.01, .09, m.y);
     const veil = lerp(1, .035, sm(.62, 1, W.cover)); const sunLit = sunOn > .002, d = sunLit ? s : m, col = sunLit ? sc : mc, k = (sunLit ? sunOn : moonOn) * veil;
     this.sun.position.copy(d); if (d.y < .035) { this.sun.position.y = .035; this.sun.position.normalize(); } this.sun.color.setRGB(col[0], col[1], col[2]); this.sun.intensity = k; this.sun.visible = true;
-    G.uSunDir.value.copy(this.sun.position); G.uSunCol.value.setRGB(col[0] * k, col[1] * k, col[2] * k);
+    const Fl = this.flash > .02 ? this.flash * lerp(.075, .55, day) : 0; U.uBolt.value.w = Fl; if (Fl) { // lightning is a second sun for a tenth of a second
+      const b = this.bolt; U.uBolt.value.set(b.x, b.y, b.z, Fl); this.sun.position.copy(b); this.sun.color.setRGB(col[0] * k + .80 * Fl, col[1] * k + .92 * Fl, col[2] * k + 1.30 * Fl); this.sun.intensity = 1; G.uSunDir.value.copy(b); G.uSunCol.value.copy(this.sun.color);
+    } else { G.uSunDir.value.copy(this.sun.position); G.uSunCol.value.setRGB(col[0] * k, col[1] * k, col[2] * k); }
     // light of the whole sky on flat ground, from fitted curves of the same sky model
     const el = Math.max(-.2, s.y), dayE = SUN_E * (.0205 * sm(-.12, .02, el) * sm(-.12, .02, el) + .118 * Math.pow(Math.max(0, el), .72)) * Math.PI * .34, tw = sm(-.02, .22, el);
-    const clear = [lerp(.62, .60, tw), lerp(.66, .80, tw), lerp(1.0, 1.22, tw)], grey = (sc[1] * Math.max(s.y, 0) * .30 + dayE * .7) * lerp(1, .42, W.storm), ov = sm(.45, 1, W.cover), nightE = .0016 + moonE * Math.max(m.y, 0) * .10;
-    const A = G.uAmbAvg.value; A.setRGB(...[0, 1, 2].map(i => (lerp(dayE * clear[i], grey * [.97, 1, 1.05][i], ov) + nightE * [.62, .80, 1.2][i]) / 1)); this.ambDay = dayE;
+    const clear = [lerp(.62, .60, tw), lerp(.66, .80, tw), lerp(1.0, 1.22, tw)], grey = (sc[1] * Math.max(s.y, 0) * .30 + dayE * .7) * lerp(1, .42, W.storm), ov = sm(.45, 1, W.cover), nightE = .0021 + .0013 * S.over + moonE * Math.max(m.y, 0) * .10;
+    const A = G.uAmbAvg.value; A.setRGB(...[0, 1, 2].map(i => (lerp(dayE * clear[i], grey * [.97, 1, 1.05][i], ov) + nightE * [.62, .80, 1.2][i]) / 1)); if (Fl) { A.r += .30 * Fl; A.g += .36 * Fl; A.b += .55 * Fl; } this.ambDay = dayE;
     const g = this.c; g.setRGB((G.uSunCol.value.r * d.y + A.r) * .115 / Math.PI, (G.uSunCol.value.g * d.y + A.g) * .105 / Math.PI, (G.uSunCol.value.b * d.y + A.b) * .070 / Math.PI);
     U.uGround.value.copy(g); S.pView.u.uGrey.value.setRGB(A.r / Math.PI * 1.05, A.g / Math.PI * 1.05, A.b / Math.PI * 1.05);
     const C = S.pCl.u; C.uSunC.value.setRGB(col[0] * (sunLit ? sunOn : moonOn), col[1] * (sunLit ? sunOn : moonOn), col[2] * (sunLit ? sunOn : moonOn)); C.uAmbTop.value.setRGB(A.r, A.g, A.b).multiplyScalar(.55); C.uAmbLow.value.setRGB(A.r + g.r * 3, A.g + g.g * 3, A.b + g.b * 3).multiplyScalar(.30); C.uTall.value = .45 * (1 - S.over);

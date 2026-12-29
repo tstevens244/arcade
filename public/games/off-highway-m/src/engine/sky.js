@@ -152,7 +152,7 @@ void main(){ vec2 xz=(vUv-.5)/uArea.xy; float od=0.; const int N=8; vec3 s=uSunD
 const DOME_VS = 'varying vec3 vD; void main(){ vD=(modelMatrix*vec4(position,0.)).xyz; vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(vD,1.); gl_Position=p.xyww; }';
 const DOME = /* glsl */`
 precision highp float; varying vec3 vD;
-uniform sampler2D uSky,uC0,uC1,uMoonTex,uTr; uniform float uCM,uSunE,uMoonE,uStars,uOver,uLow,uEnv; uniform vec3 uSun,uMoon,uGround,uMoonU,uMoonV; uniform mat3 uStarM; uniform float uFlash;
+uniform sampler2D uSky,uC0,uC1,uMoonTex,uTr; uniform float uCM,uSunE,uMoonE,uStars,uOver,uLow,uEnv; uniform vec3 uSun,uMoon,uGround,uMoonU,uMoonV; uniform mat3 uStarM; uniform float uFlash; uniform vec4 uBolt;
 float h13(vec3 p){ p=fract(p*.1031); p+=dot(p,p.zyx+31.32); return fract((p.x+p.y)*p.z); }
 vec3 sky(vec3 d){ float l=asin(clamp(d.y,-1.,1.)); return texture2D(uSky,vec2(atan(d.x,d.z)*.15915494+.5,.5+.5*sign(l)*sqrt(abs(l)*.63661977))).rgb; }
 vec4 cl(vec3 d){ float l=asin(clamp(d.y,0.,1.)); vec2 u=vec2(atan(d.x,d.z)*.15915494+.5,sqrt(l*.63661977)); return mix(texture2D(uC0,u),texture2D(uC1,u),uCM); }
@@ -177,7 +177,7 @@ void main(){
     if(am<mr*1.05&&d.y>-.01){ vec2 u=vec2(dot(d,uMoonU),dot(d,uMoonV))/mr; float rr=dot(u,u); if(rr<1.){ vec3 n=u.x*uMoonU+u.y*uMoonV-sqrt(1.-rr)*uMoon; float lit=max(dot(n,uSun),0.); vec3 m=texture2D(uMoonTex,u*.48+.5).rgb; c=mix(c,c*.6+m*(.02+lit)*vec3(1.,.94,.84)*uMoonE,smoothstep(1.,.93,rr)); } }
     c+=vec3(.8,.88,1.)*uMoonE*.0035*exp(-am*22.);
   }
-  vec4 k=cl(d); float hz=smoothstep(0.,.02,d.y); c=mix(c,c*k.a+k.rgb*(1.+uFlash*4.),hz);
+  vec4 k=cl(d); float hz=smoothstep(0.,.02,d.y); c=mix(c,c*k.a+k.rgb*(1.+uFlash*4.),hz); c+=vec3(.55,.68,1.)*uBolt.w*(1.-k.a*.8)*(.10+.9*pow(max(dot(d,normalize(uBolt.xyz)),0.),5.));
   gl_FragColor=vec4(c,1.);
 }`;
 
@@ -217,7 +217,7 @@ export class Sky {
     G.uCloudTex.value = this.shT.texture; G.uCloudMap.value.set(1 / 5200, 1 / 5200, .5, .5); G.uSkyTex.value = this.view.texture;
     this.step = 0; this.steps = q.cloudSteps || 24; this.front = 0; this.ready = 0;
     const mk = env => new THREE.ShaderMaterial({ vertexShader: DOME_VS, fragmentShader: DOME, side: THREE.BackSide, depthWrite: false, depthTest: !env, fog: false, toneMapped: false, uniforms: { ...this.domeU, uEnv: { value: env ? 1 : 0 } } });
-    this.domeU = { uSky: { value: this.view.texture }, uTr: { value: this.tr.texture }, uC0: { value: this.cl[0].texture }, uC1: { value: this.cl[1].texture }, uCM: { value: 0 }, uSunE: { value: SUN_E }, uMoonE: { value: 0 }, uStars: { value: 0 }, uOver: { value: 0 }, uLow: { value: 1 }, uSun: { value: this.sun }, uMoon: { value: this.moon }, uMoonU: { value: new THREE.Vector3() }, uMoonV: { value: new THREE.Vector3() }, uGround: { value: new THREE.Color() }, uMoonTex: { value: moonPicture() }, uStarM: { value: new THREE.Matrix3() }, uFlash: { value: 0 } };
+    this.domeU = { uBolt: { value: new THREE.Vector4(.4, .6, .3, 0) }, uSky: { value: this.view.texture }, uTr: { value: this.tr.texture }, uC0: { value: this.cl[0].texture }, uC1: { value: this.cl[1].texture }, uCM: { value: 0 }, uSunE: { value: SUN_E }, uMoonE: { value: 0 }, uStars: { value: 0 }, uOver: { value: 0 }, uLow: { value: 1 }, uSun: { value: this.sun }, uMoon: { value: this.moon }, uMoonU: { value: new THREE.Vector3() }, uMoonV: { value: new THREE.Vector3() }, uGround: { value: new THREE.Color() }, uMoonTex: { value: moonPicture() }, uStarM: { value: new THREE.Matrix3() }, uFlash: { value: 0 } };
     this.dome = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), mk(false)); this.dome.frustumCulled = false; this.dome.renderOrder = 900; this.dome.material.depthFunc = THREE.LessEqualDepth;
     this.dome.onBeforeRender = () => {}; scene.add(this.dome);
     this.envScene = new THREE.Scene(); this.envScene.add(new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), mk(true)));
