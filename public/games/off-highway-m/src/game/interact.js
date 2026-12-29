@@ -9,12 +9,12 @@ export class Interact {
   constructor(g) { this.g = g; this.spots = []; this.more = []; this.now = null; this.t = 0; this.held = 0; this.list = []; this.off = 0; this.dist = 0; this.from(this.parts.bind(this)); this.from(this.gates.bind(this)); this.from((push, eye) => g.things && g.things.find(push, eye)); }
   // a place that can be used. p: position or a function giving one; text: words or a function (null hides it); on(); hold: seconds to hold E; r: how closely you must look
   add(o) { o.r ??= .35; o.reach ??= 2.4; this.spots.push(o); return o; }
-  mark(b, m, o) { const k = this.g.mark(b, m); if (!k) { console.warn('no mark', b, m); return null; } return this.add({ p: k.p, near: k, ...o }); }
+  mark(b, m, o) { const k = this.g.mark(b, m); if (!k) { console.warn('no mark', b, m); return null; } return this.add({ p: k.p, near: k, deep: .45, ...o }); }
   drop(o) { const i = this.spots.indexOf(o); if (i >= 0) this.spots.splice(i, 1); }
   from(f) { this.more.push(f); }
   center(p) { return p.box.getCenter(new V()).applyMatrix4(p.g.matrixWorld); }
   parts(push, eye) {
-    for (const b of this.g.world.buildings.list) { if (b.d > 6) continue; for (const n in b.parts) { const p = b.parts[n], k = p.kind; if (p.gone || !/door|drawer|lid|slide|roll|cover/.test(k) || p.box.isEmpty()) continue; const c = this.center(p); if (c.distanceToSquared(eye) > 12) continue; const big = /door|slide|roll|cover/.test(k) && !p.small, nm = partName(p), open = p.to > .5; if (k === 'cover' && open) continue;
+    for (const b of this.g.world.buildings.list) { if (b.d > 6) continue; for (const n in b.parts) { const p = b.parts[n], k = p.kind; if (p.gone || p.skip || !/door|drawer|lid|slide|roll|cover/.test(k) || p.box.isEmpty()) continue; const c = this.center(p); if (c.distanceToSquared(eye) > 12) continue; const big = /door|slide|roll|cover/.test(k) && !p.small, nm = partName(p), open = p.to > .5; if (k === 'cover' && open) continue;
       // reach for the side of a big door that is nearest to where one looks
       if (big) { const s = p.box.getSize(w), h = Math.min(s.y / 2 - .1, .9), lo = c.y - h, hi = c.y + h; v.copy(eye).addScaledVector(this.g.player.dir, Math.hypot(c.x - eye.x, c.z - eye.z)); c.y = Math.min(hi, Math.max(lo, v.y)); }
       push({ p: c, r: big ? .55 + (p.w || 1) * .18 : k === 'lid' ? .4 : .24, reach: big ? 3 : 2.3, text: k === 'cover' ? 'Pull off the tarp' : (open ? 'Close the ' : 'Open the ') + nm, on: () => this.use(p), key: p, part: p }); } }
@@ -37,5 +37,5 @@ export class Interact {
     let best = null, bs = 1e9; for (const o of L) { const dist = o.p.distanceTo(eye), reach = o.reach ?? 2.4; if (dist > reach + (o.r || .3) * .5) continue; d.subVectors(o.p, cam); const along = d.dot(dir); if (along < .05 && dist > .5) continue; const off = Math.sqrt(Math.max(0, d.lengthSq() - along * along)), r = (o.r || .3) + (P.first ? 0 : .14) + dist * .03; if (off > r) continue; const s = off / r + dist * .16 + (o.last || 0); if (s < bs && this.clear(eye, o, dist)) { bs = s; best = o; } }
     this.now = best; g.tell('prompt', best);
   }
-  clear(eye, o, dist) { if (dist < .35 || o.through) return true; d.subVectors(o.p, eye).normalize(); const h = this.g.phys.ray(eye, d, dist, MASK, this.g.player.col); if (!h || h.t > dist - Math.max(.22, (o.r || 0) * .6)) return true; const i = h.info; return !!(o.part && i && (i.part === o.part || /drawer|lid|cover/.test(o.part.kind) && h.t > dist - .55)) || !!(o.key && i && (i.g === o.key || i.car === o.key)); }
+  clear(eye, o, dist) { if (dist < .35 || o.through) return true; d.subVectors(o.p, eye).normalize(); const h = this.g.phys.ray(eye, d, dist, MASK, this.g.player.col); if (!h || h.t > dist - (o.deep ?? Math.max(.22, (o.r || 0) * .6))) return true; const i = h.info; return !!(o.part && i && (i.part === o.part || (/drawer|lid|cover/.test(o.part.kind) || o.part.small) && h.t > dist - .6)) || !!(o.key && i && (i.g === o.key || i.car === o.key)); }
 }

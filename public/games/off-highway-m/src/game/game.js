@@ -22,11 +22,11 @@ export class Game {
   add(m) { this.mods.push(m); return m; }
   mark(b, n) { const B = this.world.b[b], m = B && B.meta.marks.find(m => m.n === n); return m ? { p: new THREE.Vector3().fromArray(m.p).applyMatrix4(B.root.matrixWorld), ry: B.ry + (m.ry || 0) * Math.PI / 180, m, b: B } : null; }
   step(dt) {
-    const P = this.player, S = this.spots; S.length = 0; S.push([P.pos.x, P.pos.z, 7, 7]); for (const m of this.mods) m.spots && m.spots(S); this.phys.near(S, dt); P.step(dt); for (const m of this.mods) m.step && m.step(dt); this.phys.step(); for (const m of this.mods) m.after && m.after(dt); this.input.taps.clear(); this.steps++;
+    const P = this.player, S = this.spots; S.length = 0; S.push([P.pos.x, P.pos.z, 7, 7]); for (const m of this.mods) typeof m.spots === 'function' && m.spots(S); this.phys.near(S, dt); P.step(dt); for (const m of this.mods) m.step && m.step(dt); this.phys.step(); for (const m of this.mods) m.after && m.after(dt); this.input.taps.clear(); this.steps++;
   }
   frame(now, draw = true) {
     const dt = Math.min(.1, Math.max(.0005, (now - (this.last ?? now - 16)) / 1000)); this.last = now; this.dt = dt;
     if (!this.paused) { this.time += dt; this.player.look(dt); this.acc += dt; let n = 0; while (this.acc >= H) { if (n++ < 6) this.step(H); this.acc -= H; } } const a = this.acc / H;
-    for (const m of this.mods) m.frame && m.frame(dt, a); this.player.camera(this.paused ? 0 : dt, a, this.stage.cam); for (const m of this.mods) m.late && m.late(dt, a); if (draw) this.stage.frame(dt, this.time); for (const m of this.mods) m.done && m.done(dt); this.input.end();
+    for (const m of this.mods) m.frame && m.frame(dt, a); this.player.camera(this.paused ? 0 : dt, a, this.stage.cam); for (const m of this.mods) m.late && m.late(dt, a); if (draw) this.stage.frame(dt, this.time); for (const m of this.mods) m.drawn && m.drawn(dt); this.input.end();
   }
 }

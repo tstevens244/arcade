@@ -23,7 +23,7 @@ export class Scenery {
     const off = d => road.map((p, i) => { const a = road[Math.max(0, i - 1)], b = road[Math.min(road.length - 1, i + 1)], l = dist(a, b); return [p[0] + (b[1] - a[1]) / l * d, p[1] - (b[0] - a[0]) / l * d]; });
     const cut = (p, spans) => { const o = []; let c = []; for (const q of resample(p, 2)) { if (spans.some(([a, b]) => q[1] > a && q[1] < b)) { if (c.length > 3) o.push(c); c = []; } else c.push(q); } if (c.length > 3) o.push(c); return o; };
     const sgn = off(1)[0][0] > road[0][0] ? 1 : -1;     // which side is east
-    for (const p of cut(off(-9.4 * sgn), [[-68, 29], [468, 481], [770, 1012], [1160, 1290], [1372, 1600]])) FENCES.push({ kind: 'wire', pts: p, far: 1 }); for (const p of cut(off(9.6 * sgn), [[330, 346], [676, 770], [800, 1010], [1300, 1600]])) FENCES.push({ kind: 'wire', pts: p, far: 1 });
+    for (const p of cut(off(-9.4 * sgn), [[-68, 29], [-90, -84], [468, 481], [770, 1012], [1160, 1290], [1372, 1600]])) FENCES.push({ kind: 'wire', pts: p, far: 1 }); for (const p of cut(off(9.6 * sgn), [[330, 346], [676, 770], [800, 1010], [1300, 1600]])) FENCES.push({ kind: 'wire', pts: p, far: 1 });
     for (const f of FENCES) this.fence(f); this.lines(off, sgn); this.things();
   }
   y(e, n) { return this.land.y(e, -n); }

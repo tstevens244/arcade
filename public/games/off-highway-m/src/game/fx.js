@@ -43,7 +43,7 @@ void main(){ float sz=sceneZ(gl_FragCoord.xy*uResL.xy), k=vK.x, a=vK.y, r=length
   near(x, y, z, d) { return this.g.stage.cam.position.distanceToSquared(v.set(x, y, z)) < d * d; }
   // ---- everyday bursts
   dust(x, y, z, k = 1, c = DUST.gravel, vx = 0, vz = 0) { if (!this.near(x, y, z, 160) || this.g.stage.wx.wet > .5) return; this.add(PUFF, x + rnd(-.1, .1), y + .1, z + rnd(-.1, .1), { v: [vx + rnd(-.5, .5), rnd(.3, .9), vz + rnd(-.5, .5)], s: rnd(.18, .34), g: rnd(.7, 1.3), a: Math.min(.55, .30 * k), life: rnd(1.4, 3), c, d: 1.4, up: .12 }); }
-  smoke(x, y, z, o = {}) { this.add(PUFF, x, y, z, { v: [rnd(-.12, .12), o.v ?? .8, rnd(-.12, .12)], s: o.s ?? .10, g: o.g ?? .5, a: o.a ?? .35, life: o.life ?? 2.2, c: o.c || [.16, .16, .17], d: .6, up: o.up ?? .25 }); }
+  smoke(x, y, z, o = {}) { this.add(PUFF, x, y, z, { v: o.dir || [rnd(-.12, .12), o.v ?? .8, rnd(-.12, .12)], s: o.s ?? .10, g: o.g ?? .5, a: o.a ?? .35, life: o.life ?? 2.2, c: o.c || [.16, .16, .17], d: .6, up: o.up ?? .25 }); }
   clods(x, y, z, n, c, sp = 2, s = .02) { for (let i = 0; i < n; i++) this.add(CHUNK, x, y + .04, z, { v: [rnd(-sp, sp), rnd(sp * .6, sp * 1.7), rnd(-sp, sp)], s: rnd(s * .5, s * 1.4), c, life: rnd(.7, 1.4), d: .3 }); }
   leaves(x, y, z, n, c = null, r = .4, up = 2) { for (let i = 0; i < n; i++) { const t = LEAFC[Math.floor(rnd(LEAFC.length))]; this.add(LEAF, x + rnd(-r, r), y + rnd(0, r), z + rnd(-r, r), { v: [rnd(-1, 1) * up * .6, rnd(.2, 1) * up, rnd(-1, 1) * up * .6], s: rnd(.018, .040), c: c || t, life: rnd(1.4, 3), d: 2.6, f: 3.2, wind: 1 }); } }
   feathers(x, y, z, n, c) { for (let i = 0; i < n; i++) this.add(FEATHER, x, y, z, { v: [rnd(-1.6, 1.6), rnd(.4, 2), rnd(-1.6, 1.6)], s: rnd(.03, .07), c, life: rnd(2, 4), d: 3, f: 1.6, wind: .8 }); }
