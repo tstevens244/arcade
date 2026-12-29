@@ -46,7 +46,7 @@ export class Wild {
   away(c, p, t = rnd(6, 9)) { if (c.dead) return; if (c.mood !== 'flee') { c.job && !c.told && (c.told = 1, this.g.tell('scared', 'job:' + c.name)); if (c.name === 'buck' || c.name === 'doe') this.say(c, 'snort'); if (c.name === 'turkey') this.say(c, 'gobble'); } c.mood = 'flee'; c.t = t; c.to = null; c.hd = Math.atan2(-(c.x - p.x), -(c.z - p.z)) + rnd(-.45, .45); c.sp = c.K.run * rnd(.86, 1); c.want = { flag: c.name === 'doe' || c.name === 'buck' ? 1 : 0, ears: .3 }; c.wait = 0; }
   shy(c, k, p) { if (Math.random() < k) this.away(c, p, rnd(9, 14)); }
   // ---- every step
-  spots(S) { for (const c of this.list) if (c.body) S.push([c.x, c.z, 3, 2]); }
+  spots(S) { for (const c of this.list) if (c.rb) S.push([c.x, c.z, 3, 2]); }
   step(dt) {
     const g = this.g, P = g.player.pos; if (g.stink > 0) g.stink -= dt; if (this.feedT > 0) this.feedT -= dt; for (const c of this.list) { if (c.gone || c.name === 'horse') continue; const far = Math.max(Math.abs(c.x - P.x), Math.abs(c.z - P.z)); if (far > 360) { c.ox = c.x; c.oy = c.y; c.oz = c.z; c.oyaw = c.yaw; continue; } c.think -= dt; if (c.think <= 0) { const e = .16 + (far > 120 ? .3 : 0); c.think = e; if (!c.dead) this.mind(c, e); } c.move(dt); if (c.K.w) c.solid(far < 26 || g.car && far < 40); if (g.car && far < 7 && !c.dead) this.bump(c); }
     this.horse.step(dt); this.hordes(dt);

@@ -32,6 +32,7 @@ export class Bag {
 // an RC car in the hand or on a shelf has its wheels on
 const shoes = (M, id, to, mats) => { const [x, z, y, k] = id === 'rc_truck' ? [.122, .14, .066, 1.47] : [.105, .14, .045, 1]; for (const a of [1, -1]) for (const b of [1, -1]) { const t = M.clone('rc_wheel', mats); t.scale.setScalar(k); t.position.set(a * x, y, b * z); if (a < 0) t.rotation.y = Math.PI; to.add(t); } };
 const LIE = { gun: [0, 0, 90], bow: [0, 0, 90], tool: [0, 0, 90] }, SC = { bass: .42, catfish: .55, trophy: 1 };
+const name = t => (ITEMS[t.id] || t).n || t.id;
 export class Things {
   constructor(g) { this.g = g; this.list = []; this.gone = new Set(); this.t = 0; }
   // p: where it rests. o: n, ry, lie, key (remembered once taken), on (what happens instead), text, parent (a drawer), glint, far
@@ -44,7 +45,7 @@ export class Things {
   drop(t) { const i = this.list.indexOf(t); if (i >= 0) this.list.splice(i, 1); t.r.parent && t.r.parent.remove(t.r); }
   world(t) { return t.r.getWorldPosition(v).add(t.mid); }
   take(t) { if (t.on) { if (t.on(t) === false) return; } else this.g.bag.add(t.id, t.n); if (t.key) this.gone.add(t.key); this.drop(t); this.g.tell('took', t.id, t); }
-  find(push, eye) { for (const t of this.list) { if (t.r.visible && (!t.when || t.when())) { const p = this.world(t); if (p.distanceToSquared(eye) < 9) push({ p: p.clone(), r: .30, text: t.text || 'Take ' + (t.n > 1 ? t.n + ' × ' : 'the ') + low((ITEMS[t.id] || t).n || t.id), on: () => this.take(t), key: t, reach: 2.5, last: -.5, deep: t.when ? .8 : .3 }); } } }
+  find(push, eye) { for (const t of this.list) { if (t.r.visible && (!t.when || t.when())) { const p = this.world(t); if (p.distanceToSquared(eye) < 9) push({ p: p.clone(), r: .30, text: t.text || 'Take ' + (t.n > 1 ? t.n + ' × ' + low(name(t)) : /'s /.test(name(t)) ? name(t) : 'the ' + low(name(t).replace(/^The /, ''))), on: () => this.take(t), key: t, reach: 2.5, last: -.5, deep: t.when ? .8 : .3 }); } } }
   frame(dt) {
     this.t -= dt; if (this.t > 0) return; this.t = .25; const c = this.g.stage.cam.position; for (const t of this.list) { t.r.getWorldPosition(v); const d = v.distanceTo(c); t.r.visible = d < t.far && (!t.parent || t.parent.visible !== false); if (t.glint && d < 9 && t.r.visible) { t.gt = (t.gt ?? Math.random() * 2) - .25; if (t.gt < 0) { t.gt = 2.2 + Math.random() * 1.6; this.g.fx.add(FLASH, v.x, v.y + t.mid.y * 1.6, v.z, { s: .035, c: [.5, .46, .36], life: .35, a: .5 }); } } }
   }

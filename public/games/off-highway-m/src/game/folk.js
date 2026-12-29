@@ -22,7 +22,7 @@ export class Marge {
   constructor(g) { this.g = g; this.k = g.mark('stand', 'shopkeeper'); this.p = null; this.day = 0; }
   async load() { if (this.k) await gather(this.g, 'marge'); }
   frame(dt) {
-    if (!this.k) return; const g = this.g, open = g.work.open(), d = g.stage.cam.position.distanceTo(this.k.p), on = open && d < 130; if (!on) { if (this.p) { this.p.drop(); this.p = null; } return; } if (!this.p) { this.p = new Person(g, 'marge'); this.p.o.pos.copy(this.k.p); this.face = this.k.ry; this.yaw = this.face; }
+    if (!this.k) return; const g = this.g, open = g.work.open(), d = g.stage.cam.position.distanceTo(this.k.p), on = open && d < 130; if (this.lit !== open) { this.lit = open; for (const l of g.world.b.stand?.lamps || []) l.on = open ? 1 : 0; } if (!on) { if (this.p) { this.p.drop(); this.p = null; } return; } if (!this.p) { this.p = new Person(g, 'marge'); this.p.o.pos.copy(this.k.p); this.face = this.k.ry + Math.PI; this.yaw = this.face; }
     const P = g.player, o = this.p.o; this.n = (this.n || 0) + 1; this.acc = (this.acc || 0) + dt; if (d > 30 && this.n % 3) return; const e = Math.min(.1, this.acc); this.acc = 0; const a = Math.atan2(-(P.pos.x - this.k.p.x), -(P.pos.z - this.k.p.z)), near = d < 14, off = wrap(a - this.face); this.yaw = damp(this.yaw, this.face + (near ? cl(off * .35, -.5, .5) : Math.sin(g.time * .13) * .3), 3, e); o.face = this.yaw; o.lookYaw = this.yaw + (near ? cl(wrap(a - this.yaw), -1.1, 1.1) : Math.sin(g.time * .21) * .5); o.lookPitch = near ? .02 : -.12; if (d < 12 && this.day !== g.clock.day) { this.day = g.clock.day; this.p.m.play('wave', { arms: 1, w: .9 }); } this.p.draw(e);
   }
 }
