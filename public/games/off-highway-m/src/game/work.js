@@ -92,7 +92,7 @@ export class Work {
   }
   save() { return { c: this.cur, d: [...this.done], p: this.p, pay: this.pay, b: this.base, g: this.grain, u: this.due, k: this.key, ch: this.chat, mv: this.moved.map(b => [b.name, +b.x.toFixed(2), +b.z.toFixed(2), +b.ry.toFixed(2)]), hd: this.hidden || [], j: this.jam?.on ? 1 : 0, crops: this.g.world.crops?.save?.() || null }; }
   load_(o) {
-    this.cur = o.c; this.done = new Set(o.d); this.p = o.p || {}; this.pay = o.pay; this.base = o.b; this.grain = o.g || [0, 0]; this.due = o.u || 0; this.key = o.k || 0; this.chat = o.ch || 0; const g = this.g; if (g.flag('job:fence')) this.mend(); if (!o.j && this.jam?.on) this.clearJam(); for (const [x, z] of o.hd || []) { const s = g.world.scatter.solid.find(s => /^bale/.test(s.name) && Math.abs(s.m.elements[12] - x) < .03 && Math.abs(s.m.elements[14] - z) < .03); if (s) this.hide(s); } this.hidden = o.hd || []; for (const b of o.mv || []) this.put(...b); if (o.crops) g.world.crops?.load?.(o.crops); this.lay(g.clock.day);
+    this.cur = o.c; this.done = new Set(o.d); this.p = o.p || {}; this.pay = o.pay; this.base = o.b; this.grain = o.g || [0, 0]; this.due = o.u || 0; this.key = o.k || 0; this.chat = o.ch || 0; const g = this.g; if (g.flag('job:fence')) this.mend(); if (!o.j && this.jam?.on) this.clearJam(); for (const [x, z] of o.hd || []) { const s = g.world.scatter.solid.find(s => /^bale/.test(s.name) && Math.abs(s.m.elements[12] - x) < .03 && Math.abs(s.m.elements[14] - z) < .03); if (s) this.hide(s); } this.hidden = o.hd || []; for (const b of o.mv || []) this.put(...b); if (o.crops) g.world.crops?.restore(o.crops); this.lay(g.clock.day);
   }
 }
 const low2 = s => /^(\.|RC)/.test(s) ? s : s[0].toLowerCase() + s.slice(1);

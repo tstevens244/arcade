@@ -17,7 +17,7 @@ export class Bag {
   pay(d) { this.cash = Math.round((this.cash + d) * 100) / 100; if (d > 0) this.total += d; this.g.tell('cash', d, this.cash); }
   // ---- the thing in the hand
   model(id) {
-    const it = ITEMS[id], h = HOLDS[it.h] || {}, M = this.g.world.models, grp = M.clone(it.m); grp.userData.parts = {}; grp.userData.id = id; if (it.h === it.m) { for (const p of h.parts || []) { const c = M.clone(p); grp.add(c); grp.userData.parts[p] = c; } if (h.butt) { const b = M.clone(h.butt); grp.add(b); grp.userData.butt = b; } } return grp;
+    const it = ITEMS[id], h = HOLDS[it.h] || {}, M = this.g.world.models, grp = M.clone(it.m); grp.userData.parts = {}; grp.userData.id = id; if (it.h === it.m) { for (const p of h.parts || []) { const c = M.clone(p); grp.add(c); grp.userData.parts[p] = c; } if (h.butt) { const b = M.clone(h.butt); grp.add(b); grp.userData.butt = b; } } if (it.t === 'rc') shoes(M, id, grp); return grp;
   }
   hold(s) {
     if (s >= 0 && !this.slots[s]) s = -1; if (s === this.cur && (s < 0 || this.held === this.slots[s])) return; if (this.cur >= 0) this.last = this.cur; const g = this.g; if (this.group) { g.stage.scene.remove(this.group); this.group = null; } this.cur = s; const id = this.held = s < 0 ? null : this.slots[s]; if (id) { this.group = this.model(id); g.stage.scene.add(this.group); g.hero.hold(ITEMS[id].h, this.group); } else g.hero.hold('none', null); g.tell('hold', id);
@@ -29,12 +29,14 @@ export class Bag {
   load(o) { this.g.chest = new Map(o.x || []); this.all = new Map(o.a); this.slots = o.s; this.mag = o.m; this.cash = o.c; this.total = o.t || 0; this.hold(-1); if (o.u >= 0) this.hold(o.u); }
 }
 // how each kind lies when it has been put down
+// an RC car in the hand or on a shelf has its wheels on
+const shoes = (M, id, to, mats) => { const [x, z, y, k] = id === 'rc_truck' ? [.122, .14, .066, 1.47] : [.105, .14, .045, 1]; for (const a of [1, -1]) for (const b of [1, -1]) { const t = M.clone('rc_wheel', mats); t.scale.setScalar(k); t.position.set(a * x, y, b * z); if (a < 0) t.rotation.y = Math.PI; to.add(t); } };
 const LIE = { gun: [0, 0, 90], bow: [0, 0, 90], tool: [0, 0, 90] }, SC = { bass: .42, catfish: .55, trophy: 1 };
 export class Things {
   constructor(g) { this.g = g; this.list = []; this.gone = new Set(); this.t = 0; }
   // p: where it rests. o: n, ry, lie, key (remembered once taken), on (what happens instead), text, parent (a drawer), glint, far
   put(id, p, o = {}) {
-    if (o.key && this.gone.has(o.key)) return null; const it = ITEMS[id] || { id, m: id, n: id, t: 'misc' }, M = this.g.world.models, sc = (SC[it.m] || 1) * (o.sc || 1); const m = o.model ? M.clone(o.model) : id in ITEMS && it.h === it.m ? this.g.bag.model(id) : M.clone(it.m), r = new THREE.Group(); r.add(m); const L = o.lie || LIE[it.t] || [0, 0, 0]; if (it.t === 'light' || o.lie === 0 || it.h === 'smoker' || it.h === 'small') m.rotation.set(0, 0, 0); else m.rotation.set(L[0] * deg, L[1] * deg, L[2] * deg); m.scale.setScalar(sc); m.updateMatrixWorld(true);
+    if (o.key && this.gone.has(o.key)) return null; const it = ITEMS[id] || { id, m: id, n: id, t: 'misc' }, M = this.g.world.models, sc = (SC[it.m] || 1) * (o.sc || 1); const m = o.model ? M.clone(o.model) : id in ITEMS && (it.h === it.m || it.t === 'rc') ? this.g.bag.model(id) : M.clone(it.m), r = new THREE.Group(); r.add(m); const L = o.lie || LIE[it.t] || [0, 0, 0]; if (it.t === 'light' || o.lie === 0 || it.h === 'smoker' || it.h === 'small') m.rotation.set(0, 0, 0); else m.rotation.set(L[0] * deg, L[1] * deg, L[2] * deg); m.scale.setScalar(sc); m.updateMatrixWorld(true);
     const bb = new THREE.Box3(), b2 = new THREE.Box3(); m.traverse(c => { if (c.isMesh) { c.updateWorldMatrix(true, false); c.geometry.computeBoundingBox && b2.setFromBufferAttribute(c.geometry.attributes.position).applyMatrix4(c.matrixWorld); bb.union(b2); } }); m.position.y -= o.raw ? 0 : bb.min.y; const c = bb.getCenter(new V()); if (!o.raw) { m.position.x -= c.x; m.position.z -= c.z; }
     const t = { id, n: o.n || 1, p: new V(p.x, p.y, p.z), r, key: o.key, on: o.on, text: o.text, glint: o.glint, far: o.far || Math.max(26, bb.getSize(v).length() * 90), mid: new V(0, bb.getSize(v).y / 2, 0), parent: o.parent, when: o.when, o }; r.rotation.y = o.ry || 0; r.position.copy(t.p); (o.parent || this.g.stage.scene).add(r); r.updateMatrixWorld(true); this.list.push(t); return t;
   }
