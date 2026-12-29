@@ -59,9 +59,9 @@ void main(){
 const REST = { weak0: [-.62, 2.64, .22, 7, -12, 14], weak1: [.10, 2.60, -.42, -9, 8, 24], weak2: [-.22, 2.70, .30, 6, 9, -20], weak3: [.28, 2.52, -.15, 13, -10, 35], weak4: [.10, 2.70, .22, -5, 8, 12], fall0: [.12, 2.90, .22, 9, -7, 18], fall1: [.22, 2.78, .10, -11, 8, -16], fall2: [-.10, 2.50, .22, 8, 12, 30], fall3: [-.30, 2.22, .34, -8, 9, 22] };
 const KIND = { clear: 0, screen: 1, lamp: 2, mirror: 3, frost: 4, case: 5 };
 export function glassGeometry(list) {
-  const P = [], N = [], K = [], Q = [], F = []; const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
-  for (const [kind, , p] of list) { const n = p.length / 3, s = P.length / 3; a.fromArray(p, 0); b.fromArray(p, 3).sub(a); c.fromArray(p, (n - 1) * 3).sub(a); const nn = b.clone().cross(c).normalize(), u = b.clone().normalize(), v = nn.clone().cross(u); for (let i = 0; i < n; i++) { P.push(p[i * 3], p[i * 3 + 1], p[i * 3 + 2]); N.push(nn.x, nn.y, nn.z); K.push(KIND[kind] ?? 0); c.fromArray(p, i * 3); Q.push(c.dot(u), c.dot(v)); } for (let i = 1; i < n - 1; i++) F.push(s, s + i, s + i + 1); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aN', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('aKind', new THREE.Float32BufferAttribute(K, 1)); g.setAttribute('aQ', new THREE.Float32BufferAttribute(Q, 2)); g.setIndex(F); return g;
+  const P = [], N = [], K = [], Q = [], F = [], L = []; const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+  for (const [kind, , p] of list) { const n = p.length / 3, s = P.length / 3; L.push({ kind, s, n }); a.fromArray(p, 0); b.fromArray(p, 3).sub(a); c.fromArray(p, (n - 1) * 3).sub(a); const nn = b.clone().cross(c).normalize(), u = b.clone().normalize(), v = nn.clone().cross(u); for (let i = 0; i < n; i++) { P.push(p[i * 3], p[i * 3 + 1], p[i * 3 + 2]); N.push(nn.x, nn.y, nn.z); K.push(KIND[kind] ?? 0); c.fromArray(p, i * 3); Q.push(c.dot(u), c.dot(v)); } for (let i = 1; i < n - 1; i++) F.push(s, s + i, s + i + 1); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aN', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('aKind', new THREE.Float32BufferAttribute(K, 1)); g.setAttribute('aQ', new THREE.Float32BufferAttribute(Q, 2)); g.setIndex(F); g.userData.panes = L; return g;
 }
 
 async function unzip(url) { const r = await fetch(url); if (!r.ok) throw new Error('Could not load ' + url); const s = r.body.pipeThrough(new DecompressionStream('gzip')); return new Response(s).arrayBuffer(); }
@@ -137,7 +137,7 @@ export class Buildings {
     const c = G.uCam.value, L = []; for (const b of this.list) if (b.d < 60) for (const l of b.lamps) if (l.now > .01) L.push([l, l.pos.distanceTo(c) - l.r * .7]); for (const l of this.extra) if (l.now > .003) L.push([l, l.first ? -99 : l.pos.distanceTo(c) - l.r]);
     L.sort((a, b) => a[1] - b[1]); const U = G.uLamps.value, n = Math.min(LAMPS, L.length); const amb = [0, 0, 0];
     for (let i = 0; i < n; i++) {
-      const l = L[i][0], k = i * LAMP_VECS, w = l.w * l.now * (l.fl ?? 1) * .16; U[k].set(l.pos.x, l.pos.y, l.pos.z, l.r); U[k + 1].set(l.c[0] * w, l.c[1] * w, l.c[2] * w, 0); if (l.dir) U[k + 2].set(l.dir.x, l.dir.y, l.dir.z, l.cone); else U[k + 2].set(0, -1, 0, -2);
+      const l = L[i][0], k = i * LAMP_VECS, w = l.w * l.now * (l.fl ?? 1) * .16; U[k].set(l.pos.x, l.pos.y, l.pos.z, l.r); U[k + 1].set(l.c[0] * w, l.c[1] * w, l.c[2] * w, l.near || 0); if (l.dir) U[k + 2].set(l.dir.x, l.dir.y, l.dir.z, l.cone); else U[k + 2].set(0, -1, 0, -2);
       const r = l.b && l.room ? l.b.rooms.find(r => r.n === l.room) : null; if (r) { const cs = Math.cos(l.b.ry), sn = Math.sin(l.b.ry), e = .12; U[k + 3].set(r.a[0] - l.p[0] - e, r.a[1] - l.p[1] - e, r.a[2] - l.p[2] - e, cs); U[k + 4].set(r.b[0] - l.p[0] + e, r.b[1] - l.p[1] + e, r.b[2] - l.p[2] + e, sn); } else { U[k + 3].set(-999, -999, -999, 1); U[k + 4].set(999, 999, 999, 0); }
       if (l.b === best && r && this.room) { const S = 2 * ((r.b[0] - r.a[0]) * (r.b[2] - r.a[2]) + (r.b[1] - r.a[1]) * (r.b[0] - r.a[0] + r.b[2] - r.a[2])), g = (r === this.room ? 1 : .15) * w * 4 * Math.PI * .5 / (1 - .5) / S / Math.PI; for (let j = 0; j < 3; j++) amb[j] += l.c[j] * g; }
     }

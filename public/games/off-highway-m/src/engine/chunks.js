@@ -117,7 +117,7 @@ void weatherSurface(inout vec3 col,inout float rough,vec3 wn,vec3 wp){
   float wet=uWeather.x*(.45+.55*up);
   col*=mix(1.,.62,wet*smoothstep(.02,.5,rough)); rough=mix(rough,rough*.42+.05,wet*.85);
   float fr=uWeather.z*up*smoothstep(.25,.75,vnoise(wp.xz*3.1)*.5+vnoise(wp.xz*17.)*.5+uWeather.z*.35);
-  col=mix(col,vec3(.72,.77,.82),fr*.62); rough=mix(rough,.75,fr);
+  col=mix(col,vec3(.72,.77,.82),fr*.50); rough=mix(rough,.75,fr);
 }
 #endif`;
 C.fog_fragment = /* glsl */`
@@ -159,7 +159,7 @@ for ( int i = 0; i < uLampN; i ++ ) {
     vec3 q = - Lw; q.xz = vec2( m0.w * q.x - m1.w * q.z, m1.w * q.x + m0.w * q.z );
     if ( all( greaterThan( q, m0.xyz ) ) && all( lessThan( q, m1.xyz ) ) ) {
       float d = sqrt( d2 ); vec3 l = Lw / max( d, 1e-3 ); float e = d2 / ( a.w * a.w ); e = saturate( 1. - e * e );
-      float att = e * e / ( d2 + .04 ); vec4 sp = uLamps[ k + 2 ];
+      float att = e * e / ( d2 + .04 + uLamps[ k + 1 ].w ); vec4 sp = uLamps[ k + 2 ];
       if ( sp.w > -1.5 ) { float c = dot( - l, sp.xyz ); att *= coneAt( c, sp.w ); }
       if ( att > 1e-6 ) {
         directLight.direction = ( viewMatrix * vec4( l, 0. ) ).xyz; directLight.color = uLamps[ k + 1 ].rgb * att; directLight.visible = true;
