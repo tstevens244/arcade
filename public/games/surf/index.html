@@ -2469,7 +2469,7 @@ const SPRAY_FS = GLSL_COMMON + /* glsl */`
       // Mist: a soft ball eaten away by noise as it thins out.
       vec2 q = vUv * .13 + vKind.yy * vec2(7.3, 3.1);
       float n = texture2D(uNoise, q).r * .62 + texture2D(uNoise, q * 3.1).b * .5;
-      a = sq(1. - r) * ease(.26 + vKind.z * .16, .80, n);
+      a = ease(.10, 1.05, (1. - r) * 1.25 + (n - .62) * 1.9 - vKind.z * .25) * (1. - r); // the noise eats into the outline, so a puff never shows as a disc
       if (vKind.x > 1.5) {
         // Holes open in the sheet until only strings and beads are left.
         vec2 g = vUv * vec2(.13, .07) + vKind.yy * vec2(5.7, 9.1);
