@@ -1,6 +1,11 @@
 // The shape of the land: heights, ground types, crop rows, tree spots. Pure data, no drawing, so tests can use it too.
 export const E0 = -1000, N1 = 1548, SIZE = 2048;            // west edge, north edge, metres
 export const X0 = E0, Z0 = -N1;                             // game corner: x is east, z is south
+// Nobody gets past these lines, twelve metres inside the edge of the land. The fence that shows them stands a hand's width further out
+export const EDGE = { x0: E0 + 12, x1: E0 + SIZE - 12, z0: -N1 + 12, z1: -N1 + SIZE - 12 };
+export const within = (x, z, m = 0) => x > EDGE.x0 + m && x < EDGE.x1 - m && z > EDGE.z0 + m && z < EDGE.z1 - m;
+// brings something with an x and a z back to m metres inside. true if it had got out
+export function hold(o, m = 0) { const x = Math.max(EDGE.x0 + m, Math.min(EDGE.x1 - m, o.x)), z = Math.max(EDGE.z0 + m, Math.min(EDGE.z1 - m, o.z)); if (x === o.x && z === o.z) return false; o.x = x; o.z = z; return true; }
 
 export async function unpack(buf) {
   if (typeof DecompressionStream === 'undefined') throw new Error('This browser is too old for the land files.');

@@ -5,6 +5,7 @@ import { GR, SOLID } from './physics.js';
 import { TYRE } from './ground.js';
 import { DUST, LEAF } from './fx.js';
 import { wrap } from './player.js';
+import { hold } from '../world/land.js';
 
 const V = THREE.Vector3, Q = THREE.Quaternion, PI = Math.PI, cl = (x, a, b) => x < a ? a : x > b ? b : x, lerp = (a, b, t) => a + (b - a) * t, damp = (a, b, k, dt) => lerp(a, b, 1 - Math.exp(-k * dt)), sm = (a, b, x) => { x = cl((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 const v = new V(), w = new V(), q = new Q(), q2 = new Q(), X = new V(1, 0, 0), Y = new V(0, 1, 0), Z = new V(0, 0, 1);
@@ -98,7 +99,7 @@ export class Vehicles {
   // bring one back where it belongs
   tow(id) { const c = this.by[id]; if (!c || c === this.cur) return false; c.sleep(); c.dead = false; c.lightsOn = false; c.place(...c.home); c.pose(1, 0); return true; }
   save() { const o = {}; for (const c of this.list) o[c.id] = [c.unlocked ? 1 : 0, +c.p1.x.toFixed(2), +c.p1.z.toFixed(2), +c.yaw().toFixed(3), c.dead ? 1 : 0, +c.p1.y.toFixed(2)]; o.cart = this.cart?.on ? 1 : 0; return o; }
-  load(o) { for (const c of this.list) { const e = o && o[c.id]; if (!e) continue; c.unlocked = !!e[0]; c.dead = !!e[4]; const L = this.g.world.land.y(e[1], e[2]); c.place(e[1], e[2], e[3], Math.abs(e[5] - L) > .7 ? e[5] : null); c.pose(1, 0); } if (o?.cart) this.cart.link(true); }
+  load(o) { for (const c of this.list) { const e = o && o[c.id]; if (!e) continue; c.unlocked = !!e[0]; c.dead = !!e[4]; const q = { x: e[1], z: e[2] }, out = hold(q, 4), L = this.g.world.land.y(q.x, q.z); c.place(q.x, q.z, e[3], !out && Math.abs(e[5] - L) > .7 ? e[5] : null); c.pose(1, 0); } if (o?.cart) this.cart.link(true); }
 }
 // the little trailer behind the four-wheeler follows its hitch
 class Cart {

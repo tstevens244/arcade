@@ -16,7 +16,7 @@ export async function stack(r, urls, size, srgb, aniso, onPart = () => {}) {
 }
 export const GLOW = { value: new Float32Array(24) };
 function kitMaterial(tc, tn, metal, o) {
-  const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 1, side: o.two ? THREE.DoubleSide : THREE.FrontSide }); m.defines = { STANDARD: '' }; for (const d of o.def || []) m.defines[d] = 1; m.defines.NO_SHADE = 1; m.envMapIntensity = 1; m.shadowSide = THREE.DoubleSide; const glow = o.glow || GLOW;
+  const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 1, side: o.two ? THREE.DoubleSide : THREE.FrontSide }); m.defines = { STANDARD: '' }; for (const d of o.def || []) m.defines[d] = 1; if (m.defines.OUTDOOR) m.defines.REVEAL = 1; m.defines.NO_SHADE = 1; m.envMapIntensity = 1; m.shadowSide = THREE.DoubleSide; const glow = o.glow || GLOW;
   return patch(m, 'kit' + JSON.stringify([o.def, o.prop, o.two, metal.length]), s => {
     s.uniforms.kC = { value: tc }; s.uniforms.kN = { value: tn }; s.uniforms.kMet = { value: metal }; s.uniforms.uGlow = glow; s.uniforms.uDirt = o.dirt || { value: 0 };
     swapIn(s, 'vertexShader', [['#include <common>', '#include <common>\nattribute vec4 aX; attribute float aGlow; varying vec3 vTint; varying vec2 vKuv; flat varying float vLay; varying float vGlow; uniform float uGlow[ 24 ];'],
@@ -97,7 +97,7 @@ export class Building {
       if (node) { const h = new THREE.Vector3(e.s, e.s, e.s), P = mesh.geometry.attributes.position; const bb = new THREE.Box3(), t = new THREE.Vector3(); for (let i = 0; i < e.v; i++) bb.expandByPoint(t.fromBufferAttribute(P, i).multiplyScalar(e.s).add(mesh.position)); node.box.union(bb); }
       if (sm_) this.small.push(mesh); else if (!out && !node) this.inside.push(mesh);
     }
-    this.live = Object.values(this.parts).filter(p => /hand|pend|spin|weak|fall/.test(p.kind)); for (const n in this.parts) { const p = this.parts[n]; p.t0 = p.t = p.to = +p.ajar || 0; if (p.t) { p.dirty = 1; this.pose(p); } }
+    this.live = Object.values(this.parts).filter(p => /hand|pend|spin|weak|fall/.test(p.kind)); for (const n in this.parts) { const p = this.parts[n]; p.t0 = p.t = p.to = /^(door|lid)$/.test(p.kind) ? Math.min(1, Math.abs((p.ajar || 0) / (p.open || 90))) : +p.ajar || 0; if (p.t) { p.dirty = 1; this.pose(p); } }
     this.lamps = m.lamps.map((l, i) => ({ ...l, i, on: l.on ? 1 : 0, now: l.on ? 1 : 0, pos: new THREE.Vector3().fromArray(l.p).applyMatrix4(root.matrixWorld), b: this })); this.rooms = m.rooms.map(r => ({ ...r })); this.inv = root.matrixWorld.clone().invert();
     this.far = { value: new THREE.Vector2(0, 0) }; const gm = glassMaterial(this.far); this.glass = []; const by = {}; for (const g of m.glass) (by[g[1]] ||= []).push(g); for (const [n, l] of Object.entries(by)) { const g = new THREE.Mesh(glassGeometry(l), gm); g.matrixAutoUpdate = false; g.renderOrder = 5; g.onNode = n ? this.parts[n].g : root; this.glass.push(g); }
     if (m.vol) { const v = m.vol; this.vol = { t: volTex(new Uint8Array(this.buf, this.o + v.d, v.n[0] * v.n[1] * v.n[2] * 4), v.n, THREE.RGBAFormat), m: volTex(new Uint8Array(this.buf, this.o + v.m, v.n[0] * v.n[1] * v.n[2]), v.n, THREE.RedFormat), o: v.o, s: v.s }; }
@@ -108,7 +108,7 @@ export class Building {
   // the parts that move
   step(dt, near = true) {
     for (const p of this.live) if (near || p.vy !== undefined) this.alive(p, dt);
-    for (const n in this.parts) { const p = this.parts[n]; if (p.t === p.to && !p.dirty) continue; const v = p.kind === 'drawer' ? 5 : p.kind === 'slide' ? .62 : p.kind === 'roll' ? .55 : p.lock && /safe/.test(p.lock) ? 1.1 : p.speed || 2.6; p.t += Math.max(-dt * v, Math.min(dt * v, p.to - p.t)); p.dirty = 0; this.pose(p); if (p.onMove) p.onMove(p); }
+    for (const n in this.parts) { const p = this.parts[n]; if (p.D || p.t === p.to && !p.dirty) continue; const v = p.kind === 'drawer' ? 5 : p.kind === 'slide' ? .62 : p.kind === 'roll' ? .55 : p.lock && /safe/.test(p.lock) ? 1.1 : p.speed || 2.6; p.t += Math.max(-dt * v, Math.min(dt * v, p.to - p.t)); p.dirty = 0; this.pose(p); if (p.onMove) p.onMove(p); }
     for (const l of this.lamps) { const w = l.on ? 1 : 0; l.now += (w - l.now) * Math.min(1, dt * 14); if (Math.abs(w - l.now) < .004) l.now = w; this.glow.value[l.i] = l.now * (l.shine ?? 3.2) * (l.fl ?? 1); }
   }
   pose(p) { const e = p.t * p.t * (3 - 2 * p.t), k = p.kind; if (k === 'drawer' || k === 'slide') p.g.position.copy(p.home).addScaledVector(p.axis, p.open * e); else if (k === 'cover') p.gone = p.t > .5; else if (k === 'roll') p.g.quaternion.setFromAxisAngle(p.axis, -88 * deg * e); else if (k === 'door' || k === 'lid') p.g.quaternion.setFromAxisAngle(p.axis, (p.open || 0) * deg * e); p.g.updateMatrixWorld(true); }

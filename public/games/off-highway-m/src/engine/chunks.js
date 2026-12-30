@@ -64,7 +64,7 @@ ${GLSL_GLOBALS}
 ${GLSL_AIR}
 uniform int uLampN;
 uniform vec4 uLamps[ ${LAMPS * LAMP_VECS} ];
-#ifndef NO_VOL
+#if !defined( NO_VOL ) || defined( REVEAL )
 uniform highp sampler3D uVol, uVolM;
 #endif
 #ifdef NRA_MAP
@@ -93,18 +93,37 @@ vec4 skyShare(vec3 wp,vec3 n){
   s=mix(1.,.40+.18*max(n.y,0.),woodShade(wp));
   #endif
   vec3 add=vec3(0.);
-  #ifndef NO_VOL
+  // REVEAL is for the outside of buildings: door frames and sills that are looked at from a room get the light of that room.
+  // Doors and loose things go by the side they are seen from too, or their edges would shine in a dark room
+  #if !defined(NO_VOL)||defined(REVEAL)
+  #ifdef REVEAL
+  if(uVolA.w>0.&&uVolD.x>1.02){
+  #else
   if(uVolA.w>0.){
+  #endif
     vec3 q=wp-uVolA.xyz; q.xz=vec2(uVolB.w*q.x-uVolC.w*q.z,uVolC.w*q.x+uVolB.w*q.z);
     vec3 m=n; m.xz=vec2(uVolB.w*n.x-uVolC.w*n.z,uVolC.w*n.x+uVolB.w*n.z);
-    vec3 u=(q+m*.22-uVolB.xyz)*uVolC.xyz;
+    #ifdef INDOOR
+    q+=m*.22;
+    #else
+    vec3 e=normalize(cameraPosition-wp); e.xz=vec2(uVolB.w*e.x-uVolC.w*e.z,uVolC.w*e.x+uVolB.w*e.z);
+    #ifdef REVEAL
+    q+=e*.42;
+    #else
+    q+=m*.16+e*.34;
+    #endif
+    #endif
+    vec3 u=(q-uVolB.xyz)*uVolC.xyz;
     if(all(greaterThan(u,vec3(0.)))&&all(lessThan(u,vec3(1.)))){
       vec4 h=texture(uVol,u); float base=h.x*h.x; vec3 dv=(h.yzw*2.-1.)*1.5;
       float v=max(base*max(1.+dot(dv,m),.12),uVolA.w);
       #ifdef INDOOR
       float in_=1.;
       #else
-      float in_=smoothstep(.35,.75,texture(uVolM,(q+m*.32-uVolB.xyz)*uVolC.xyz).r);
+      float in_=smoothstep(.35,.75,texture(uVolM,u).r);
+      #ifdef REVEAL
+      in_*=clamp((uVolD.x-1.)/1.4,0.,1.);
+      #endif
       #endif
       v*=1.+1.1*exp(-v*16.); s=mix(s,v*uVolD.x,in_); inTint=mix(vec3(1.42,1.,.60),vec3(1.06,1.,.90),smoothstep(.0,.30,v)); add=uVolD.yzw*in_*(.55+.45*h.x); inRoom=in_;
     }

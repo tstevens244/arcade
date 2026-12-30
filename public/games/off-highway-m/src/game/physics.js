@@ -2,9 +2,9 @@
 import * as THREE from '../../vendor/three.js';
 import * as RAP from '../../vendor/rapier.js';
 export const R = RAP.default || RAP;
-export const GR = { ground: 1, wall: 2, thin: 4, tree: 8, car: 16, player: 32, loose: 64, live: 128, door: 256, ALL: 0xffff };
+export const GR = { ground: 1, wall: 2, thin: 4, tree: 8, car: 16, player: 32, loose: 64, live: 128, door: 256, edge: 512, ALL: 0xffff };
 export const grp = (m, f = GR.ALL) => ((m & 0xffff) << 16 | (f & 0xffff)) >>> 0;
-export const SOLID = GR.ground | GR.wall | GR.thin | GR.tree | GR.car | GR.door | GR.loose;      // what a person bumps into
+export const SOLID = GR.ground | GR.wall | GR.thin | GR.tree | GR.car | GR.door | GR.loose | GR.edge;      // what a person bumps into
 export const SHOT = GR.ground | GR.wall | GR.tree | GR.car | GR.door | GR.loose;                 // what stops a bullet; fences let it through
 const T = 24;                                                                                    // size of a piece of ground
 const V = (x, y, z) => ({ x, y, z }), v3 = new THREE.Vector3(), q4 = new THREE.Quaternion(), s3 = new THREE.Vector3(), v4 = new THREE.Vector3(), LAND = { kind: 'ground' }, IDX = (() => { const a = new Uint32Array(T * T * 6); let n = 0; for (let j = 0; j < T; j++) for (let i = 0; i < T; i++) { const k = j * (T + 1) + i; a.set([k, k + T + 1, k + 1, k + 1, k + T + 1, k + T + 2], n); n += 6; } return a; })();
