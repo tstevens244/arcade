@@ -1,6 +1,6 @@
 // Fences, gates, poles, bales and everything that stands about the land. Points are [east, north] in metres.
 import * as THREE from '../../vendor/three.js';
-import { inside } from './land.js';
+import { inside, EDGE } from './land.js';
 
 const deg = Math.PI / 180, dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const ry = (a, b) => Math.atan2(b[1] - a[1], b[0] - a[0]) / deg;       // north is up here, so this is already the game's turn
@@ -24,7 +24,7 @@ export class Scenery {
     const cut = (p, spans) => { const o = []; let c = []; for (const q of resample(p, 2)) { if (spans.some(([a, b]) => q[1] > a && q[1] < b)) { if (c.length > 3) o.push(c); c = []; } else c.push(q); } if (c.length > 3) o.push(c); return o; };
     const sgn = off(1)[0][0] > road[0][0] ? 1 : -1;     // which side is east
     for (const p of cut(off(-9.4 * sgn), [[-68, 29], [-90, -84], [468, 481], [770, 1012], [1160, 1290], [1372, 1600]])) FENCES.push({ kind: 'wire', pts: p, far: 1 }); for (const p of cut(off(9.6 * sgn), [[330, 346], [676, 770], [800, 1010], [1300, 1600]])) FENCES.push({ kind: 'wire', pts: p, far: 1 });
-    for (const f of FENCES) this.fence(f); this.lines(off, sgn); this.things();
+    for (const f of FENCES) this.fence(f); this.lines(off, sgn); this.things(); this.border();
   }
   y(e, n) { return this.land.y(e, -n); }
   // ---- one fence, with a gate wherever a lane runs through it
@@ -44,6 +44,21 @@ export class Scenery {
           if (b && !(old && this.R() < .18)) { const yb = this.y(...b), mx = (a[0] + b[0]) / 2, mz = (a[1] + b[1]) / 2, sag = Math.max(0, this.y(mx, mz) - (ya + yb) / 2 - .15); for (const hh of old ? [.35, .75, 1.15] : [.3, .55, .8, 1.05, 1.28]) { const d = old ? (this.R() - .5) * .25 : 0; this.w.span([a[0], ya + hh + d, -a[1]], [b[0], yb + hh + (old ? (this.R() - .5) * .25 : 0), -b[1]], .0024, 0); } }
         }
         if (b) this.walls.push([a[0], -a[1], b[0], -b[1], ya, this.y(...b), h, f.kind]);
+      }
+    }
+  }
+  // ---- the fence round the outside of it all, open where the highway goes through. This is the look of it: what stops people is in game/border.js
+  border() {
+    const E = EDGE, o = .22, C = [[E.x0 - o, -E.z1 - o], [E.x0 - o, -E.z0 + o], [E.x1 + o, -E.z0 + o], [E.x1 + o, -E.z1 - o]], R = this.road; this.posted = []; this.ends = []; let n = 0;
+    for (let i = 0; i < 4; i++) {
+      const A = C[i], B = C[(i + 1) % 4], runs = [[A, B]]; for (let j = 1; j < R.length; j++) { const c = cross(A, B, R[j - 1], R[j]); if (!c) continue; const r = runs.pop(), k = 6.2 / dist(A, B), d = [(B[0] - A[0]) * k, (B[1] - A[1]) * k]; runs.push([r[0], [c[0] - d[0], c[1] - d[1]]], [[c[0] + d[0], c[1] + d[1]], r[1]]); this.ends.push({ x: c[0], z: -c[1], out: Math.sign(c[1] - 500) }); }
+      for (const [a, b] of runs) {
+        const m = Math.round(dist(a, b) / 4.6), turn = ry(a, b); let was = null;
+        for (let k = 0; k <= m; k++) {
+          const e = a[0] + (b[0] - a[0]) * k / m, q = a[1] + (b[1] - a[1]) * k / m, y = this.y(e, q), end = k === 0 || k === m, w = this.land.water(e, -q); n++; if (w !== null && w > y + .1 && !end) continue;      // the wire just goes on across the creek
+          if (end) this.sc.add('corner', e, y, -q, k ? turn + 180 : turn, 1.04); else this.sc.add(n % 6 ? 'tpost' : n % 12 ? 'wpost1' : 'wpost2', e, y, -q, turn, 1 + this.R() * .1, { rx: (this.R() - .5) * 1.6, rz: (this.R() - .5) * 1.6 });
+          if (was) for (const h of [.28, .52, .76, 1.0, 1.26]) this.w.span([was[0], was[1] + h, -was[2]], [e, y + h, -q], .0026, 0); if (n % 24 === 12 && !end) this.posted.push([e, y + 1.02, -q, i]); was = [e, y, q];
+        }
       }
     }
   }
@@ -82,6 +97,5 @@ export class Scenery {
     let n = 0; for (let i = 0; i < 9000 && n < 330; i++) { const e = -980 + R() * 2010, no = -490 + R() * 2020; if (L.woods(e, -no) < .75 || Math.abs(this.near(e, no)) < 12) continue; n++; if (R() < .55) put('log', e, no, R() * 360, .6 + R() * .7, { solid: 'box', dy: -.05 }); else if (R() < .6) put('stump', e, no, R() * 360, .6 + R() * .6, B); else put('rock' + Math.floor(R() * 5), e, no, R() * 360, .7 + R() * .6, { dy: -.1 }); }
   }
   near(e, n) { let b = 1e9; for (const p of this.road) b = Math.min(b, Math.hypot(p[0] - e, p[1] - n)); return b; }
-  step(dt) { for (const g of this.gates) { if (g.t === g.to && !g.dirty) continue; g.t += Math.max(-dt * .7, Math.min(dt * .7, g.to - g.t)); g.dirty = 0; const e = g.t * g.t * (3 - 2 * g.t); g.g.rotation.y = (g.r0 + 98 * e * g.dir) * deg; g.g.updateMatrixWorld(true); if (g.onMove) g.onMove(g); } }
 }
 export { inside };

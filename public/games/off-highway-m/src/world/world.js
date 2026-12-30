@@ -34,7 +34,7 @@ export class World {
     if (!o.noCrops) { const cr = this.crops = new Crops(land, ter, s, q); await cr.load(base); s.before.push(c => cr.update(c)); }
     await say(.52, 'Unloading lumber'); let n = 0; const kit = this.kit = await Kit.load(s.r, base, q, () => { n++; onPart(Math.min(.66, .52 + n * .0009), 'Unloading lumber'); });
     await say(.67, 'Stringing fence'); const M = this.models = new Models(kit); await M.load(base + 'build/farm.kit'); for (const e of o.kits || []) await M.load(base + `build/${e}.kit`);
-    const sc = this.scatter = new Scatter(M, s), wi = this.wires = new Wires(s); this.scenery = new Scenery(land, sc, wi, M, s); sc.build(); wi.build(); s.before.push((c, dt) => { sc.update(); wi.update(c); this.scenery.step(dt); });
+    const sc = this.scatter = new Scatter(M, s), wi = this.wires = new Wires(s); this.scenery = new Scenery(land, sc, wi, M, s); sc.build(); wi.build(); s.before.push(c => { sc.update(); wi.update(c); });
     const bl = this.buildings = new Buildings(s), names = o.only || Object.keys(PLACES); let i = 0;
     for (const nme of names) { await say(.70 + .22 * i++ / names.length, 'Raising the ' + (NICE[nme] || nme)); const [x, y, z, ry, op] = PLACES[nme]; this.b[nme] = bl.add((await Building.load(base + `build/${nme}.kit`, kit)).place(x, y ?? land.y(x, z) + .02, z, ry, op)); }
     s.before.push((c, dt) => bl.update(c, dt)); await say(.93, 'Wiping your boots'); return this;

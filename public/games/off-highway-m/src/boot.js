@@ -12,6 +12,8 @@ import { People } from './game/people.js';
 import { Fight } from './game/fight.js';
 import { Bag, Things } from './game/bag.js';
 import { Interact } from './game/interact.js';
+import { Doors } from './game/doors.js';
+import { Border } from './game/border.js';
 import { Clock } from './game/clock.js';
 import { Life } from './game/life.js';
 import { Story } from './game/story.js';
@@ -29,6 +31,7 @@ import { Sound } from './game/sound.js';
 import { Save } from './game/save.js';
 import { Hud } from './ui/hud.js';
 import { Panels } from './ui/panels.js';
+import { Mini } from './ui/minimap.js';
 
 const Q = new URLSearchParams(location.search), $ = id => document.getElementById(id), canvas = $('c'), TEST = Q.get('test') === '1';
 const fail = m => { window.fail ||= m; const e = $('err'); e.textContent = m; e.hidden = false; $('load')?.remove(); }; window.addEventListener('error', e => { if (!window.g?.started) fail('Something went wrong while loading. ' + (e.message || '')); }); window.addEventListener('unhandledrejection', e => { if (!window.g?.started) fail('Something went wrong while loading. ' + String(TEST ? e.reason?.stack || e.reason : e.reason?.message || e.reason)); });
@@ -45,11 +48,11 @@ async function start() {
   const M = g.world.models; part(.73, 'Filling pockets'); await M.load(base + 'build/items.kit');
   g.fx = g.add(new Fx(g)); g.flames = g.add(new Flames(g)); g.shades = g.add(new Shades(g)); g.parkAt = park(g); part(.76, 'Checking the oil'); const C = g.add(new Vehicles(g)); await C.start(); C.cart.park(-13.6, 12.6, 2.6); C.by.utv2.show(false);
   part(.80, 'Finding a pair of boots'); g.people = await new People(g).start(); g.hero = g.add(new Hero(g)); await g.hero.start((window.save0 = null, 'hero_m'));
-  g.bag = new Bag(g); g.things = g.add(new Things(g)); g.act = g.add(new Interact(g)); g.clock = g.add(new Clock(g)); g.fight = g.add(new Fight(g)); g.hud = new Hud(g); g.life = g.add(new Life(g)); g.story = g.add(new Story(g)); g.pan = g.add(new Panels(g)); g.save = g.add(new Save(g)); g.stash = g.add(new Stash(g)); g.work = g.add(new Work(g)); g.tools = g.add(new Tools(g)); g.fish = g.add(new Fish(g));
-  part(.85, 'Counting cattle'); g.wild = g.add(new Wild(g)); await g.wild.start(f => part(.85 + f * .08)); part(.93, 'Waking the neighbors'); g.getin = g.add(new GetIn(g)); g.foes = g.add(new Foes(g)); await g.foes.start_(); g.rc = g.add(new RC(g)); g.house = g.add(new House(g)); g.odd = g.add(new Odd(g)); g.sound = g.add(new Sound(g)); part(.96, 'Tuning the radio'); g.sound.load(base);
+  g.bag = new Bag(g); g.things = g.add(new Things(g)); g.act = g.add(new Interact(g)); g.doors = g.add(new Doors(g)); g.clock = g.add(new Clock(g)); g.fight = g.add(new Fight(g)); g.hud = new Hud(g); g.life = g.add(new Life(g)); g.story = g.add(new Story(g)); g.pan = g.add(new Panels(g)); g.save = g.add(new Save(g)); g.stash = g.add(new Stash(g)); g.work = g.add(new Work(g)); g.tools = g.add(new Tools(g)); g.fish = g.add(new Fish(g));
+  part(.85, 'Counting cattle'); g.wild = g.add(new Wild(g)); await g.wild.start(f => part(.85 + f * .08)); part(.93, 'Waking the neighbors'); g.getin = g.add(new GetIn(g)); g.foes = g.add(new Foes(g)); await g.foes.start_(); g.rc = g.add(new RC(g)); g.border = g.add(new Border(g)); g.house = g.add(new House(g)); g.odd = g.add(new Odd(g)); g.sound = g.add(new Sound(g)); part(.96, 'Tuning the radio'); g.sound.load(base);
   // a little physics first, so that rays have something to hit
-  await fonts; g.spots.length = 0; g.phys.near([[0, 0, 30, 30], [-60, -1230, 40, 10], [-264, -487, 40, 10], [57, 0, 30, 4]], 9); g.phys.w.step(); g.stash.start(); g.work.start(); g.tools.start(); g.fish.start?.(); g.rc.start?.(); g.house.start?.(); g.odd.start?.();
-  g.add(g.hud); g.add({ late: (dt) => view(g, dt) }); g.apply = () => { g.set.fov = SETTINGS.fov; g.set.bob = SETTINGS.bob; g.set.mode = SETTINGS.mode; g.input.sens = SETTINGS.sens; g.input.invert = !!SETTINGS.invert; g.sound.volume?.(SETTINGS.vol); }; g.apply();
+  await fonts; g.spots.length = 0; g.phys.near([[0, 0, 30, 30], [-60, -1230, 40, 10], [-264, -487, 40, 10], [57, 0, 30, 4]], 9); g.phys.w.step(); g.doors.start(); g.stash.start(); g.work.start(); g.tools.start(); g.fish.start?.(); g.rc.start?.(); g.house.start?.(); g.odd.start?.();
+  g.add(g.hud); g.add(new Mini(g)); g.add({ late: (dt) => view(g, dt) }); g.apply = () => { g.set.fov = SETTINGS.fov; g.set.bob = SETTINGS.bob; g.set.mode = SETTINGS.mode; g.input.sens = SETTINGS.sens; g.input.invert = !!SETTINGS.invert; g.sound.volume?.(SETTINGS.vol); }; g.apply();
   g.begin = (o, who) => begin(g, o, who); g.clock.hour = 7.6; g.clock.push(); part(.98, 'Letting the picture settle'); g.player.place(8, g.world.land.y(8, 22), 22, 0); g.hud.fadeK = g.hud.fadeTo = 0; await new Promise(r => setTimeout(r, 30)); g.frame(performance.now(), !TEST); if (!TEST) await warm(g); part(1); $('load')?.classList.add('go'); setTimeout(() => $('load')?.remove(), 900); window.ready = true;
   if (TEST) return; g.pan.title(); let last = 0; const loop = t => { requestAnimationFrame(loop); smooth(g, t - last); last = t; try { g.frame(t); } catch (e) { broke(g, e); } }; requestAnimationFrame(loop); canvas.addEventListener('mousedown', () => { if (g.started && !g.ui && !g.input.locked) { g.paused = false; g.input.lock(); } });
 }
